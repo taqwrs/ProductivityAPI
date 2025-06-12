@@ -18,16 +18,8 @@ try {
 
     // ดึงค่าจาก input มาเก็บในตัวแปร
     $menuPath = $input->menuPath;
-    $role_id = $input->role_id;
+    $query = "SELECT * FROM menu LEFT JOIN permission ON menu.id = permission.menu_id WHERE menu.path_name = ? AND permission.role_id = ?";
 
-    // เขียน SQL query เพื่อเช็คว่ามีสิทธิ์เข้าถึงเมนูนั้นหรือไม่
-    $query = "SELECT * FROM menu 
-          LEFT JOIN permission ON menu.id = permission.menu_id 
-          WHERE menu.path_name = ?            -- ตรวจสอบ path ของเมนู
-          AND permission.role_id = ?          -- ตรวจสอบ role_id
-          AND permission.status = 1";         // ตรวจสอบว่า permission เปิดใช้งานอยู่ (active)
-
-    // เตรียมคำสั่ง SQL ด้วย PDO ป้องกัน SQL injection
     $stmt = $dbh->prepare($query);
 
     // ผูกค่าพารามิเตอร์เข้ากับตำแหน่ง `?` ใน SQL (แบบ positional)
