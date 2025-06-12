@@ -7,7 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 try {
     $menuPath = $input->menuPath;
-    $query = "SELECT * FROM menu LEFT JOIN permission ON menu.id = permission.menu_id WHERE menu.path_name = ? AND permission.role_id = ?";
+    $query = "SELECT * FROM menu LEFT JOIN permission ON menu.id = permission.menu_id WHERE menu.path_name = ? AND permission.role_id = ? AND permission.status = 1" ;
 
     $stmt = $dbh->prepare($query);
     $stmt->bindParam(1, $menuPath);
