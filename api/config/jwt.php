@@ -34,8 +34,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 // Ensure this is a POST request
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(array("status" => "error", "message" => "post method required"));
+if ($_SERVER['REQUEST_METHOD'] !== 'POST'&& $_SERVER['REQUEST_METHOD'] !== 'GET') {
+    echo json_encode(array("status" => "error", "message" => "post method required555"));
     die();
 }
 

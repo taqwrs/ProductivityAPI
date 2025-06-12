@@ -2,26 +2,22 @@
 include "../config/jwt.php";
 $input = json_decode(file_get_contents('php://input'));
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    echo json_encode(array("status" => "error", "message" => "post method!!!"));
-    die();
+    echo json_encode(["status" => "error", "message" => "GET method required"]);
+    exit;
 }
+
+
 try {
-    $query = "SELECT * FROM `role` where 1";
+    $query = "SELECT * FROM `productivity`";
 
+    // เพิ่มเงื่อนไขถ้ามีการส่ง parameter
     $stmt = $dbh->prepare($query);
-//    $stmt->bindParam(1, $menuPath);
-//    $stmt->bindParam(2, $role_id);
+
     $stmt->execute();
-    if ($stmt->rowCount() > 0) {
-        $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        echo json_encode($results);
-    } else {
-
-        echo json_encode(["status" => "error", "message" => "error"]);
-    }
-
-
+    echo json_encode(["status" => "success", "data" => $results]);
 } catch (Exception $e) {
-    echo json_encode(array("status" => "error", "message" => $e->getMessage()));
+    echo json_encode(["status" => "error", "message" => $e->getMessage()]);
 }
+?>
