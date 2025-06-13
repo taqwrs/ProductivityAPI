@@ -42,7 +42,7 @@ try {
     // ดึงข้อมูล productivity ล่าสุด
     $query = "
         SELECT 
-            p.id, 
+            p.p_id, 
             p.visit_count, 
             nh.NHPWU, 
             nh.FTE_1
@@ -68,7 +68,7 @@ try {
     $visit_count      = floatval($row['visit_count']);
     $NHPWU            = floatval($row['NHPWU']);
     $FTE_1            = floatval($row['FTE_1']);
-    $productivity_id  = intval($row['id']);
+    $productivity_id  = intval($row['p_id']);
 
     if ($FTE_1   <= 0) {
         echo json_encode([
@@ -93,19 +93,19 @@ try {
             Total_Actual = :Total_Actual,
             productivity_score = :productivity_score,
             `Date` = NOW()
-        WHERE id = :id
+        WHERE p_id = :p_id
     ";
     $updateStmt = $dbh->prepare($update);
     $updateStmt->bindParam(':rn_actual', $rn_actual, PDO::PARAM_INT);
     $updateStmt->bindParam(':na_actual', $na_actual, PDO::PARAM_INT);
     $updateStmt->bindParam(':productivity_score', $productivity_score);
     $updateStmt->bindParam(':Total_Actual', $totalActual);
-    $updateStmt->bindParam(':id', $productivity_id, PDO::PARAM_INT);
+    $updateStmt->bindParam(':p_id', $productivity_id, PDO::PARAM_INT);
 
     if ($updateStmt->execute()) {
         // ดึงวันที่ล่าสุดที่อัปเดตมาแสดง
-        $dateStmt = $dbh->prepare("SELECT `Date` FROM productivity WHERE id = :id");
-        $dateStmt->bindParam(':id', $productivity_id, PDO::PARAM_INT);
+        $dateStmt = $dbh->prepare("SELECT `Date` FROM productivity WHERE p_id = :p_id");
+        $dateStmt->bindParam(':p_id', $productivity_id, PDO::PARAM_INT);
         $dateStmt->execute();
         $dateRow = $dateStmt->fetch(PDO::FETCH_ASSOC);
         $updatedDate = $dateRow ? $dateRow['Date'] : null;
