@@ -14,30 +14,37 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 try {
-    $dat = $input->dat;
-    $query = "
-        SELECT * From history
-        WHERE date = ?
-    //    SELECT 
-    //       *
-    //     FROM 
-    //         intern_productivity.nursing_hours nh
-    //     INNER JOIN 
-    //         intern_productivity.productivity p 
-    //     ON 
-    //         nh.NH_id = p.NH_id
-    //     INNER JOIN ward w 
-    //     ON
-    //     	nh.ward_id = w.ward_id
-    //     WHERE w.category = ?
-    ";
 
-    $stmt = $dbh->prepare($query);
-    $stmt->bindParam(1, $dat);
 
-    $stmt->execute();
+    
+    $ward = 'W5A';
+$url  = "http://192.168.2.21/productivity/getWardNow.php?ward=" . urlencode($ward);
 
-    if ($stmt->rowCount() > 0) {
+// เรียก API
+$response = @file_get_contents($url);
+if ($response === false) {
+    // เกิดข้อผิดพลาดในการเชื่อมต่อ
+    echo "Error: ไม่สามารถเรียก API ได้\n";
+    exit;
+}
+
+// แปลง JSON เป็นตัวแปร PHP
+$data = json_decode($response, true);
+if (json_last_error() !== JSON_ERROR_NONE) {
+    echo "Error: ไม่สามารถ decode JSON ได้ (" . json_last_error_msg() . ")\n";
+    exit;
+}
+
+// ถ้า API คืนมาเป็นจำนวน (integer) ตรงๆ
+$total = is_int($data) ? $data : ($data['TOTAL'] ?? null);
+
+if ($total === null) {
+    echo "Error: รูปแบบข้อมูลไม่ถูกต้อง\n";
+} else {
+    echo "จำนวนผู้ป่วยใน Ward {$ward} ตอนนี้: {$total}\n";
+}
+
+    if (1==1) {
         $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
         echo json_encode(["status" => "success", "data" => $results]);
     } else {
