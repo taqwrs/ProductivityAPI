@@ -65,6 +65,7 @@ if (!$decoded) {
 $employee_code = $decoded->data->employee_code;
 $name = $decoded->data->name;
 $role_id = $decoded->data->role_id;
+$div = $decoded->data->div;
 
 // Respond with success and user data
 
