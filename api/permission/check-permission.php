@@ -72,7 +72,7 @@ try {
         // ====== CASE 5: ดึง role ทั้งหมด ======
         case 'get_roles':
         default:
-            $sql = "SELECT r.role_id, r.role_name, COUNT(DISTINCT u.employee_code) AS user_count, m.path_name FROM role r LEFT JOIN users u ON u.userLevel = r.role_id LEFT JOIN permission p ON p.role_id = r.role_id AND p.status = 1 LEFT JOIN menu m ON m.id = p.menu_id GROUP BY r.role_id, m.path_name ORDER BY r.role_id ASC";
+            $sql = "SELECT r.role_id, r.role_name, COUNT(DISTINCT u.employee_code) AS user_count, m.path_name FROM role r LEFT JOIN users u ON u.role_id = r.role_id LEFT JOIN permission p ON p.role_id = r.role_id AND p.status = 1 LEFT JOIN menu m ON m.id = p.menu_id GROUP BY r.role_id, m.path_name ORDER BY r.role_id ASC";
 
             $stmt = $dbh->prepare($sql);
             $stmt->execute();

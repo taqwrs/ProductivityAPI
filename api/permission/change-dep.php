@@ -43,7 +43,7 @@ try {
             "name" => $result['full_name'],
             "department" => $result['department'],
             "department_name" => $result['department_name'] ?? '',
-            "role_id" => $result['userLevel'],
+            "role_id" => $result['role_id'],
             "first_login" => $result['first_login'],
             "last_login" => $result['last_login']
         ];

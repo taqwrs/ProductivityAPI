@@ -96,7 +96,7 @@ CREATE TABLE `users` (
   `password` text DEFAULT NULL,
   `full_name` varchar(50) NOT NULL,
   `department` varchar(8) DEFAULT NULL,
-  `userLevel` int(11) NOT NULL DEFAULT 3,
+  `role_id` int(11) NOT NULL DEFAULT 3,
   `first_login` timestamp NOT NULL DEFAULT current_timestamp(),
   `last_login` datetime NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -105,7 +105,7 @@ CREATE TABLE `users` (
 -- Dumping data for table `users`
 --
 
-INSERT INTO `users` (`employee_code`, `password`, `full_name`, `department`, `userLevel`, `first_login`, `last_login`) VALUES
+INSERT INTO `users` (`employee_code`, `password`, `full_name`, `department`, `role_id`, `first_login`, `last_login`) VALUES
 ('65118', '$2y$10$TxiBktHmHwnlwLeYwlo8TeLftTJI2g/Uq/p9WJPtFP0QJHA3CpLjO', 'สุรพิชญ์ สังขไพฑูรย์', 'COM', 3, '2025-01-16 04:26:39', '2025-01-21 14:30:33');
 
 --

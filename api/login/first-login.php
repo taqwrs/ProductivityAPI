@@ -37,7 +37,7 @@ try {
                 "employee_code" => $results[0]['employee_code'],
                 "name" => $results[0]['full_name'],
                 "div" => $results[0]['department'],
-                "role_id" => $results[0]['userLevel'],
+                "role_id" => $results[0]['role_id'],
             );
             $issued_at = time();
             $expiration_time = $issued_at + (60 * 24 * 60);
