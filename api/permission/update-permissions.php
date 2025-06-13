@@ -15,22 +15,34 @@ try {
     $permissions = $input->permissions ?? [];
 
     if (!$role_id || !is_array($permissions)) {
-        throw new Exception("Missing role_id or permissions");
+        throw new Exception("Missing role_id or permissions array");
     }
 
-    // ลบสิทธิ์เก่าก่อน
-    $stmt = $dbh->prepare("DELETE FROM permission WHERE role_id = ?");
-    $stmt->execute([$role_id]);
+    // ดึง path_name ทั้งหมดในเมนู
+    $stmt = $dbh->prepare("SELECT id, path_name FROM menu");
+    $stmt->execute();
+    $menus = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // เพิ่มสิทธิ์ใหม่
-    $insert = $dbh->prepare("INSERT INTO permission (role_id, menu_id, status) VALUES (?, ?, 1)");
-    $getMenuId = $dbh->prepare("SELECT id FROM menu WHERE path_name = ?");
+    $menuMap = [];
+    foreach ($menus as $menu) {
+        $menuMap[$menu['path_name']] = $menu['id'];
+    }
 
-    foreach ($permissions as $path) {
-        $getMenuId->execute([$path]);
-        $menu = $getMenuId->fetch(PDO::FETCH_ASSOC);
-        if ($menu) {
-            $insert->execute([$role_id, $menu['id']]);
+    foreach ($menuMap as $path => $menu_id) {
+        $status = in_array($path, $permissions) ? 1 : 0;
+
+        // ตรวจสอบว่ามี record เดิมอยู่หรือยัง
+        $check = $dbh->prepare("SELECT * FROM permission WHERE role_id = ? AND menu_id = ?");
+        $check->execute([$role_id, $menu_id]);
+
+        if ($check->rowCount() > 0) {
+            // ถ้ามีแล้ว -> update status
+            $update = $dbh->prepare("UPDATE permission SET status = ? WHERE role_id = ? AND menu_id = ?");
+            $update->execute([$status, $role_id, $menu_id]);
+        } else {
+            // ถ้ายังไม่มี -> insert ใหม่
+            $insert = $dbh->prepare("INSERT INTO permission (role_id, menu_id, status) VALUES (?, ?, ?)");
+            $insert->execute([$role_id, $menu_id, $status]);
         }
     }
 

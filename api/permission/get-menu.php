@@ -6,15 +6,23 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die();
 }
 try {
-     $role_id = $input->role_id; // ต้องแน่ใจว่า React ส่ง role_id มาด้วย
+     // ถ้ามี role_id ให้ดึงตามสิทธิ์ role นั้น
+    if (!empty($input->role_id)) {
+        $role_id = $input->role_id;
 
-    $query = "SELECT menu.id, menu.name, menu.path_name 
-              FROM menu 
-              LEFT JOIN permission ON menu.id = permission.menu_id 
-              WHERE permission.role_id = ? AND permission.status = 1";
+        $query = "SELECT menu.id, menu.name, menu.path_name, permission.status
+                  FROM menu
+                  LEFT JOIN permission ON menu.id = permission.menu_id AND permission.role_id = ?
+                  GROUP BY menu.id";
 
-    $stmt = $dbh->prepare($query);
-    $stmt->execute([$role_id]);
+        $stmt = $dbh->prepare($query);
+        $stmt->execute([$role_id]);
+    } else {
+        // ถ้าไม่มี role_id ให้ดึงเมนูทั้งหมด โดยตั้ง status เป็น 0 (default)
+        $query = "SELECT id, name, path_name, 0 as status FROM menu";
+        $stmt = $dbh->prepare($query);
+        $stmt->execute();
+    }
 
     $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
