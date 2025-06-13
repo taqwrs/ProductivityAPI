@@ -43,7 +43,7 @@ try {
     }
 } catch (Exception $e) {
     echo json_encode(array("status" => "error", "message" => $e->getMessage()));
-}
+} 
 
 
 //   SELECT * From history
