@@ -11,7 +11,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 try {
 
-     // อัปเดตฟิลด์ department ในตาราง users
+      $div = $input->department ?? '';
+    $employee_code = $input->employee_code ?? '';
+
+    if (!$div || !$employee_code) {
+        throw new Exception("Missing department or employee_code");
+    }
+
+    // Update department
     $stmt = $dbh->prepare("UPDATE `users` SET `department` = ? WHERE `employee_code` = ?");
     $stmt->bindParam(1, $div);
     $stmt->bindParam(2, $employee_code);
@@ -19,67 +26,60 @@ try {
         throw new Exception("UPDATE department failed");
     }
 
-    // ดึงข้อมูลผู้ใช้พร้อมข้อมูลแผนกจากตาราง department (JOIN ผ่าน users.department = department.code)
-    $query = "SELECT users.*, department.name AS department_name 
+    // Query updated user data
+    $query = "SELECT users.*, ward.full_name AS department_name 
               FROM users 
-              LEFT JOIN department ON users.department = department.code 
+              LEFT JOIN ward ON users.department = ward.department 
               WHERE users.employee_code = ?";
     $stmt = $dbh->prepare($query);
     $stmt->bindParam(1, $employee_code);
     $stmt->execute();
 
     if ($stmt->rowCount() > 0) {
-        $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        $users = [
-            [
-                "employee_code" => $results[0]['employee_code'],
-                "name" => $results[0]['full_name'],
-                "department" => $results[0]['department'],              // รหัสแผนก
-                "department_name" => $results[0]['department_name'] ?? '', // ชื่อแผนก
-                "role_id" => $results[0]['userLevel'],                  // ระดับสิทธิ์
-                "first_login" => $results[0]['first_login'],
-                "last_login" => $results[0]['last_login']
-            ]
+        $user = [
+            "employee_code" => $result['employee_code'],
+            "name" => $result['full_name'],
+            "department" => $result['department'],
+            "department_name" => $result['department_name'] ?? '',
+            "role_id" => $result['userLevel'],
+            "first_login" => $result['first_login'],
+            "last_login" => $result['last_login']
         ];
 
-        // กำหนดเวลา token
         $issued_at = time();
-        $expiration_time = $issued_at + (60 * 24 * 60);         // 1 วัน
-        $expiration_time2 = $issued_at + (60 * 7 * 24 * 60);    // 7 วัน
+        $expiration_time = $issued_at + (60 * 24 * 60); // 1 day
+        $expiration_time2 = $issued_at + (60 * 7 * 24 * 60); // 1 week
 
-        // เตรียมข้อมูล Token
         $token = [
             "iat" => $issued_at,
             "exp" => $expiration_time,
-            "data" => $users
+            "data" => $user
         ];
         $tokenRefreshToken = [
             "iat" => $issued_at,
             "exp" => $expiration_time2,
-            "data" => $users
+            "data" => $user
         ];
 
-        // Secret Key
         $secret_key1 = "shirtTsh";
         $secret_keyRefreshToken1 = "RefreshTokenShirtTsh";
 
-        // สร้าง JWT และ Refresh Token
         $jwt = JWT::encode($token, $secret_key1, 'HS256');
         $RefreshToken = JWT::encode($tokenRefreshToken, $secret_keyRefreshToken1, 'HS256');
 
-        // บันทึกเวลาล็อกอินล่าสุด
+        // Update login timestamp
         $stmt = $dbh->prepare("UPDATE users SET last_login = current_timestamp WHERE employee_code = ?");
         $stmt->bindParam(1, $employee_code);
         $stmt->execute();
 
-        // ส่งข้อมูลกลับ
         echo json_encode([
             "status" => "ok",
             "message" => "Logged in",
             "accessToken" => $jwt,
             "refreshToken" => $RefreshToken,
-            "user" => $users,
+            "user" => $user,
             "expiration_time" => $expiration_time
         ]);
     } else {

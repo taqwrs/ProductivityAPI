@@ -1,4 +1,9 @@
 <?php
+
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Headers: Content-Type");
+header("Content-Type: application/json; charset=UTF-8");
+
 include "../config/jwt.php";
 
 $input = json_decode(file_get_contents('php://input'));
@@ -9,7 +14,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
-    $dep = $input->dep;
     $query = "
        SELECT 
           *
@@ -22,17 +26,17 @@ try {
         INNER JOIN ward w 
         ON
         	nh.ward_id = w.ward_id
-        WHERE w.category = ?
+        WHERE w.department = ?
     ";
 
     $stmt = $dbh->prepare($query);
-    $stmt->bindParam(1, $dep);
+    $stmt->bindParam(1, $div);
 
     $stmt->execute();
 
     if ($stmt->rowCount() > 0) {
         $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        echo json_encode(["status" => "success", "data" => $results]);
+        echo json_encode(["status" => "success", "data" => $results, "dep" => $div]);
     } else {
         echo json_encode(["status" => "error", "message" => "No data found"]);
     }

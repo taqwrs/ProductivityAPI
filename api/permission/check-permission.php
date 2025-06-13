@@ -6,38 +6,102 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die();
 }
 try {
-    // รับข้อมูล JSON จาก request body แล้วแปลงเป็น object
-    $input = json_decode(file_get_contents('php://input'));
+    $action = $input->action ?? 'get_roles'; // ค่า default
 
-    // ตรวจสอบว่ามีการส่ง menuPath และ role_id มาหรือไม่
-    if (!isset($input->menuPath) || !isset($input->role_id)) {
-        // ถ้าไม่มี menuPath หรือ role_id ให้ส่งข้อความ error กลับและหยุดการทำงาน
-        echo json_encode(["status" => "error", "message" => "Missing menuPath or role_id"]);
-        exit;
+    switch ($action) {
+
+        // ====== CASE 1: ตรวจสอบสิทธิ์เข้าถึงเมนู ======
+        case 'check_permission':
+            if (!isset($input->menuPath) || !isset($input->role_id)) {
+                echo json_encode(["status" => "error", "message" => "Missing parameters"]);
+                exit;
+            }
+
+            $stmt = $dbh->prepare("SELECT menu.id FROM menu LEFT JOIN permission ON menu.id = permission.menu_id WHERE menu.path_name = ? AND permission.role_id = ? AND permission.status = 1");
+            $stmt->execute([$input->menuPath, $input->role_id]);
+
+            if ($stmt->rowCount() > 0) {
+                echo json_encode(["status" => "ok", "message" => "Access granted"]);
+            } else {
+                http_response_code(403);
+                echo json_encode(["status" => "error", "message" => "Access denied"]);
+            }
+            break;
+
+        // ====== CASE 2: เพิ่มบทบาทใหม่ ======
+        case 'add_role':
+            if (empty($input->role_name)) {
+                echo json_encode(["status" => "error", "message" => "Missing role_name"]);
+                exit;
+            }
+
+            $stmt = $dbh->prepare("INSERT INTO role (role_name) VALUES (?)");
+            $stmt->execute([$input->role_name]);
+
+            $newRoleId = $dbh->lastInsertId();
+
+            echo json_encode(["status" => "ok", "message" => "Role added", "role_id" => $newRoleId]);
+            break;
+
+        // ====== CASE 3: แก้ไขชื่อบทบาท ======
+        case 'edit_role':
+            if (empty($input->role_id) || empty($input->new_name)) {
+                echo json_encode(["status" => "error", "message" => "Missing role_id or new_name"]);
+                exit;
+            }
+
+            $stmt = $dbh->prepare("UPDATE role SET role_name = ? WHERE role_id = ?");
+            $stmt->execute([$input->new_name, $input->role_id]);
+
+            echo json_encode(["status" => "ok", "message" => "Role updated"]);
+            break;
+
+        // ====== CASE 4: ลบบทบาท ======
+        case 'delete_role':
+            if (empty($input->role_id)) {
+                echo json_encode(["status" => "error", "message" => "Missing role_id"]);
+                exit;
+            }
+
+            $dbh->prepare("DELETE FROM permission WHERE role_id = ?")->execute([$input->role_id]);
+            $dbh->prepare("DELETE FROM role WHERE role_id = ?")->execute([$input->role_id]);
+
+            echo json_encode(["status" => "ok", "message" => "Role deleted"]);
+            break;
+
+        // ====== CASE 5: ดึง role ทั้งหมด ======
+        case 'get_roles':
+        default:
+            $sql = "SELECT r.role_id, r.role_name, COUNT(DISTINCT u.employee_code) AS user_count, m.path_name FROM role r LEFT JOIN users u ON u.userLevel = r.role_id LEFT JOIN permission p ON p.role_id = r.role_id AND p.status = 1 LEFT JOIN menu m ON m.id = p.menu_id GROUP BY r.role_id, m.path_name ORDER BY r.role_id ASC";
+
+            $stmt = $dbh->prepare($sql);
+            $stmt->execute();
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $grouped = [];
+            foreach ($rows as $row) {
+                $roleId = $row['role_id'];
+                if (!isset($grouped[$roleId])) {
+                    $grouped[$roleId] = [
+                        "role_id" => $roleId,
+                        "role_name" => $row['role_name'],
+                        "user_count" => $row['user_count'],
+                        "menus" => []
+                    ];
+                }
+
+                if (!empty($row['path_name'])) {
+                    $grouped[$roleId]["menus"][] = ["path_name" => $row['path_name']];
+                }
+            }
+
+            echo json_encode([
+                "status" => "ok",
+                "roles" => array_values($grouped)
+            ]);
+            break;
     }
 
-    // ดึงค่าจาก input มาเก็บในตัวแปร
-    $menuPath = $input->menuPath;
-    $query = "SELECT * FROM menu LEFT JOIN permission ON menu.id = permission.menu_id WHERE menu.path_name = ? AND permission.role_id = ?";
-
-    $stmt = $dbh->prepare($query);
-
-    // ผูกค่าพารามิเตอร์เข้ากับตำแหน่ง `?` ใน SQL (แบบ positional)
-    $stmt->bindParam(1, $menuPath);              // ค่า menuPath ตำแหน่งแรก
-    $stmt->bindParam(2, $role_id, PDO::PARAM_INT); // ค่า role_id ตำแหน่งที่สอง แบบ INT
-
-    // รันคำสั่ง SQL
-    $stmt->execute();
-
-    // ตรวจสอบว่ามีข้อมูลตรงเงื่อนไขหรือไม่
-    if ($stmt->rowCount() > 0) {
-        // ถ้ามีข้อมูล แสดงว่า role นี้มีสิทธิ์เข้าถึงเมนูนั้น
-        echo json_encode(["status" => "success", "message" => "Access granted"]);
-    } else {
-        // ถ้าไม่มีข้อมูล แสดงว่าไม่มีสิทธิ์ เข้าถึงเมนูนั้น
-        http_response_code(403); // ส่ง HTTP Status Code 403 Forbidden
-        echo json_encode(["status" => "error", "message" => "Access denied"]);
-    }
 } catch (Exception $e) {
     echo json_encode(array("status" => "error", "message" => $e->getMessage()));
 }
