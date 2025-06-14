@@ -82,7 +82,6 @@ try {
     $totalActual        = ($rn_actual + $na_actual) * $FTE_1 ;
     $requiredHours      = $visit_count * $NHPWU;
     $productivity       = ($totalActual > 0) ? ($requiredHours * 100) / $totalActual : 0;
-    $productivity_score = round($productivity, 2);
 
     // อัปเดตข้อมูลและฟิลด์ Date (วันที่แก้ไขล่าสุด)
     $update = "
@@ -91,14 +90,13 @@ try {
             rn_actual = :rn_actual,
             na_actual = :na_actual,
             Total_Actual = :Total_Actual,
-            productivity_score = :productivity_score,
             `Date` = NOW()
         WHERE p_id = :p_id
     ";
     $updateStmt = $dbh->prepare($update);
     $updateStmt->bindParam(':rn_actual', $rn_actual, PDO::PARAM_INT);
     $updateStmt->bindParam(':na_actual', $na_actual, PDO::PARAM_INT);
-    $updateStmt->bindParam(':productivity_score', $productivity_score);
+    // $updateStmt->bindParam(':productivity_score', $productivity_score);
     $updateStmt->bindParam(':Total_Actual', $totalActual);
     $updateStmt->bindParam(':p_id', $productivity_id, PDO::PARAM_INT);
 
@@ -113,7 +111,6 @@ try {
         echo json_encode([
             "status" => "success",
             "message" => "อัปเดตข้อมูลสำเร็จ",
-            "productivity_score" => $productivity_score,
             "Date" => $updatedDate
         ]);
     } else {
