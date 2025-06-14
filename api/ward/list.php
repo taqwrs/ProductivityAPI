@@ -1,7 +1,7 @@
 <?php
 include "../config/jwt.php";
 $input = json_decode(file_get_contents('php://input'));
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     echo json_encode(array("status" => "error", "message" => "post method!!!"));
     die();
 }
