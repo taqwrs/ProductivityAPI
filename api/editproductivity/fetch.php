@@ -4,7 +4,7 @@ $input = json_decode(file_get_contents("php://input"), true);
 
 
 $category = $input["category"] ?? "IPD";
-$date     = $input["date"] ?? date("Y-m-d"); 
+$date = $input["date"] ?? date("Y-m-d");
 
 try {
     $query = "
@@ -14,7 +14,6 @@ try {
             p.date,
             p.rn_actual,
             p.na_actual,
-            p.productivity_score,
             p.visit_count,
             nh.NHPWU,
             u.employee_code
@@ -25,15 +24,32 @@ try {
         WHERE w.category = :category
         ORDER BY w.department, p.date DESC
     ";
-    
+
     $stmt = $dbh->prepare($query);
     $stmt->bindParam(":category", $category);
     $stmt->execute();
-    $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $data = [];
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $ward = $row['department'];
+
+        $response = @file_get_contents("http://192.168.2.21/productivity/getWardNow.php?IOPD=$category&ward=" . urlencode($ward));
+        $total = json_decode($response, true);
+
+        $data[] = array(
+            'NHPWU' => $row['NHPWU'],
+            'date' => $row['date'],
+            'department' => $row['department'],
+            'employee_code' => $row['employee_code'],
+            'na_actual' => $row['na_actual'],
+            'rn_actual' => $row['rn_actual'],
+            'visit_count' => $total,
+            'ward_id' => $row['ward_id']
+        );
+    }
 
     echo json_encode([
         "status" => "success",
-        "data" => $result
+        "data" => $data
     ]);
 
 } catch (Exception $e) {

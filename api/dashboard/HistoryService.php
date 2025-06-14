@@ -14,46 +14,41 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
-    // $dep = $input->dep;
+    
     $query = "
-       SELECT 
-          *
-        FROM 
-            intern_productivity.nursing_hours nh
-        INNER JOIN 
-            intern_productivity.productivity p 
-        ON 
-            nh.NH_id = p.NH_id
-        INNER JOIN ward w 
-        ON
-        	nh.ward_id = w.ward_id
+       SELECT *,w.ward_id as real_ward_id,p.employee_code as real_employee_code FROM intern_productivity.nursing_hours nh INNER JOIN intern_productivity.productivity p ON nh.NH_id = p.NH_id INNER JOIN ward w ON nh.ward_id = w.ward_id;
     ";
     $stmt = $dbh->prepare($query);
     $stmt->execute();
     $data = null;
-    while ($result = $stmt->fetchAll(PDO::FETCH_ASSOC)) {
-        var_dump($result);
-        if ($data == null) {
-            $data = [];
-        }
+    while ($result = $stmt->fetch(PDO::FETCH_ASSOC)) {
         $ward = $result['department'];
-        $url = "http://192.168.2.21/productivity/getWardNow.php?ward=" . urlencode($ward);
-        $response = @file_get_contents($url);
-        $total = is_int($data) ? $data : ($data['TOTAL'] ?? null);
+        $response = @file_get_contents("http://192.168.2.21/productivity/getWardNow.php?ward=" . urlencode($ward));
+        $total = json_decode($response, true);
 
         $TotalHN_dy = $result['NHPWU'] * $total;
         $totalActual = $result['Total_Actual'];
-
         $productivity = ($TotalHN_dy * 100) / $totalActual;
+        $currenttime = date("Y-m-d");
 
+        $sqlAdd = "INSERT INTO history(date,employee_code,ward_id,visit_count,NHPWU,TotalHN_dy,FTE_1,rn_actual,na_actual,total_actual,productivity_score) VALUES (?,?,?,?,?,?,?,?,?,?,?)";
+        $stmt1 = $dbh->prepare($sqlAdd);
+        $stmt1->bindParam(1, $currenttime);
+        $stmt1->bindParam(2, $result['employee_code']);
+        $stmt1->bindParam(3, $result['real_ward_id']);
+        $stmt1->bindParam(4, $total);
+        $stmt1->bindParam(5, $result['NHPWU']);
+        $stmt1->bindParam(6, $TotalHN_dy);
+        $stmt1->bindParam(7, $result['FTE_1']);
+        $stmt1->bindParam(8, $result['rn_actual']);
+        $stmt1->bindParam(9, $result['na_actual']);
+        $stmt1->bindParam(10, $result['Total_Actual']);
+        $stmt1->bindParam(11, $productivity);
+        $stmt1->execute();
 
-        echo $ward.' : '.$productivity;
-        // $data[] = array(
-
-        // );
     }
 
-    echo json_encode(["status" => "success", "data" => $results]);
+    // echo json_encode(["status" => "success", "data" => $results]);
 
     // if (1 == 1) {
     //     // $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
