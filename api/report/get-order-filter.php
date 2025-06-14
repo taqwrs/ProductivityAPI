@@ -14,7 +14,7 @@ try {
             MONTH(p.date) AS month_number,
             w.category,
             AVG(p.productivity_score) AS avg_productivity
-        FROM productivity p
+        FROM history p
         LEFT JOIN ward w ON p.ward_id = w.ward_id
         WHERE p.date BETWEEN :dataStart AND :dateEnd
         GROUP BY month_number, w.category
