@@ -83,7 +83,7 @@ try {
     $requiredHours      = $visit_count * $NHPWU;
     $productivity       = ($totalActual > 0) ? ($requiredHours * 100) / $totalActual : 0;
 
-    // อัปเดตข้อมูลและฟิลด์ Date (วันที่แก้ไขล่าสุด)
+    // อัปเดตข้อมูลและฟิลด์ Date
     $update = "
         UPDATE productivity
         SET 
