@@ -30,9 +30,9 @@ try {
     ";
     $stmt = $dbh->prepare($query);
     $stmt->execute();
-
     $data = null;
     while ($result = $stmt->fetchAll(PDO::FETCH_ASSOC)) {
+        var_dump($result);
         if ($data == null) {
             $data = [];
         }
