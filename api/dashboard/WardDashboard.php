@@ -15,28 +15,48 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 try {
     $query = "
-       SELECT 
-          *
-        FROM 
-            intern_productivity.nursing_hours nh
-        INNER JOIN 
-            intern_productivity.productivity p 
-        ON 
-            nh.NH_id = p.NH_id
-        INNER JOIN ward w 
-        ON
-        	nh.ward_id = w.ward_id
+       SELECT *,w.ward_id as real_ward_id,p.employee_code as real_employee_code FROM intern_productivity.nursing_hours nh INNER JOIN intern_productivity.productivity p ON nh.NH_id = p.NH_id INNER JOIN ward w ON nh.ward_id = w.ward_id
         WHERE w.department = ?
     ";
 
     $stmt = $dbh->prepare($query);
     $stmt->bindParam(1, $div);
-
     $stmt->execute();
+    $data = null;
 
     if ($stmt->rowCount() > 0) {
-        $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        echo json_encode(["status" => "success", "data" => $results, "dep" => $div]);
+
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $ward = $row['department'];
+            $IOPD = $row['category'];
+
+            $response = @file_get_contents("http://192.168.2.21/productivity/getWardNow.php?IOPD=$IOPD&ward=" . urlencode($ward));
+            $total = json_decode($response, true);
+
+            $TotalHN_dy = $row['NHPWU'] * $total;
+            $totalActual = $row['Total_Actual'];
+            $productivity = ($TotalHN_dy * 100) / $totalActual;
+
+            $data[] = array(
+                'NHPWU' => $row['NHPWU'],
+                'date' => $row['date'],
+                'FTE_1' => $row['FTE_1'],
+                'active' => $row['active'],
+                'P_id' => $row['P_id'],
+                'NH_id' => $row['NH_id'],
+                'visit_count' => $total,
+                'ward_id' => $row['real_ward_id'],
+                'employee_code' => $row['real_employee_code'],
+                'TotalHN_dy' => $TotalHN_dy,
+                'rn_actual' => $row['rn_actual'],
+                'na_actual' => $row['na_actual'],
+                'productivity_score' => $productivity,
+                'Total_Actual' => $totalActual,
+                'department' => $row['department'],
+                'category' => $row['category'],
+            );
+        }
+        echo json_encode(["status" => "success", "data" => $data, "dep" => $div]);
     } else {
         echo json_encode(["status" => "error", "message" => "No data found"]);
     }
