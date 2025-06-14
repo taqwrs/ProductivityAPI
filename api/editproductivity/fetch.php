@@ -31,7 +31,8 @@ try {
     $data = [];
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
         $ward = $row['department'];
-        $response = @file_get_contents("http://192.168.2.21/productivity/getWardNow.php?ward=" . urlencode($ward));
+
+        $response = @file_get_contents("http://192.168.2.21/productivity/getWardNow.php?IOPD=$category&ward=" . urlencode($ward));
         $total = json_decode($response, true);
 
         $data[] = array(
