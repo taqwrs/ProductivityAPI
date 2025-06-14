@@ -12,15 +12,18 @@ try {
 
         // ====== CASE 1: ตรวจสอบสิทธิ์เข้าถึงเมนู ======
         case 'check_permission':
-            if (!isset($input->menuPath) || !isset($input->role_id)) {
+
+            if (!isset($input->menuPath) || !isset($input->name)) {
                 echo json_encode(["status" => "error", "message" => "Missing parameters"]);
                 exit;
             }
 
-            $stmt = $dbh->prepare("SELECT menu.id FROM menu LEFT JOIN permission ON menu.id = permission.menu_id WHERE menu.path_name = ? AND permission.role_id = ? AND permission.status = 1");
-            $stmt->execute([$input->menuPath, $input->role_id]);
+            $stmt = $dbh->prepare("SELECT permission.status FROM menu LEFT JOIN permission ON menu.id = permission.menu_id INNER JOIN users On users.role_id = permission.role_id WHERE menu.path_name = ? AND users.full_name like ?");
+            $stmt->execute([$input->menuPath, $input->name]);
 
-            if ($stmt->rowCount() > 0) {
+            $permission_status = $stmt->fetchColumn();
+
+            if ($permission_status == 1) {
                 echo json_encode(["status" => "ok", "message" => "Access granted"]);
             } else {
                 http_response_code(403);
@@ -101,7 +104,6 @@ try {
             ]);
             break;
     }
-
 } catch (Exception $e) {
     echo json_encode(array("status" => "error", "message" => $e->getMessage()));
 }
