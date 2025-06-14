@@ -101,7 +101,6 @@ try {
     $updateStmt->bindParam(':p_id', $productivity_id, PDO::PARAM_INT);
 
     if ($updateStmt->execute()) {
-        // ดึงวันที่ล่าสุดที่อัปเดตมาแสดง
         $dateStmt = $dbh->prepare("SELECT `Date` FROM productivity WHERE p_id = :p_id");
         $dateStmt->bindParam(':p_id', $productivity_id, PDO::PARAM_INT);
         $dateStmt->execute();
