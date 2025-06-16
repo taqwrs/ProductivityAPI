@@ -1,84 +1,88 @@
 <?php
-include "../config/jwt.php";
-$input = json_decode(file_get_contents('php://input'));
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(array("status" => "error", "message" => "post method!!!"));
-    die();
-}
-if (!isset($input->dataStart) || !isset($input->dateEnd)) {
-    echo json_encode(array("status" => "error", "message" => "Missing dataStart or dateEnd"));
-    die();
-}
-try {
-    $dataStart = $input->dataStart;
-    $dateEnd = $input->dateEnd;
 
-    // SQL query
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Headers: Content-Type");
+header("Content-Type: application/json; charset=UTF-8");
+
+include "../config/jwt.php";
+
+$input = json_decode(file_get_contents('php://input'));
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    echo json_encode(array("status" => "error", "message" => "POST method required"));
+    die();
+}
+
+try {
+     $dep = $input->dep ?? '';
+    $startDate = $input->startDate ?? '';
+    $endDate = $input->endDate ?? '';
+
     $query = "
-        SELECT
-            MONTH(p.date) AS month_number,
+        SELECT 
+            h.date,
+            h.employee_code,
+            h.history_id,
+            h.ward_id,
             w.department,
             w.category,
-            AVG(p.productivity_score) AS avg_productivity
-        FROM history p
-        LEFT JOIN ward w ON p.ward_id = w.ward_id
-        WHERE p.date BETWEEN :dataStart AND :dateEnd
-        GROUP BY month_number, w.department, w.category
-        ORDER BY month_number ASC, w.department ASC;
+            h.visit_count,
+            h.NHPWU,
+            h.TotalHN_dy,
+            h.FTE_1,
+            h.rn_actual,
+            h.rn_actual_ADJ,
+            h.na_actual,
+            h.na_actual_ADJ,
+            h.total_actual,
+            h.productivity_score
+        FROM intern_productivity.history h
+        INNER JOIN intern_productivity.ward w ON h.ward_id = w.ward_id
+        WHERE w.category = :dep
     ";
 
+    // เพิ่มกรองวันที่ ถ้ามีการส่งค่ามา
+    if (!empty($startDate) && !empty($endDate)) {
+        $query .= " AND h.date BETWEEN :startDate AND :endDate";
+    }
+
+    $query .= " ORDER BY h.date DESC";
+
     $stmt = $dbh->prepare($query);
-    $stmt->bindParam(':dataStart', $dataStart);
-    $stmt->bindParam(':dateEnd', $dateEnd);
+    $stmt->bindParam(":dep", $dep);
+
+    if (!empty($startDate) && !empty($endDate)) {
+        $stmt->bindParam(":startDate", $startDate);
+        $stmt->bindParam(":endDate", $endDate);
+    }
+
     $stmt->execute();
-    $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // แผนที่เดือนเป็นภาษาไทย
-    $thaiMonths = [
-        1 => 'มกราคม',
-        2 => 'กุมภาพันธ์',
-        3 => 'มีนาคม',
-        4 => 'เมษายน',
-        5 => 'พฤษภาคม',
-        6 => 'มิถุนายน',
-        7 => 'กรกฎาคม',
-        8 => 'สิงหาคม',
-        9 => 'กันยายน',
-        10 => 'ตุลาคม',
-        11 => 'พฤศจิกายน',
-        12 => 'ธันวาคม'
-    ];
-
-    $formatted = [];
-
-    foreach ($results as $row) {
-        $monthNum = (int)$row['month_number'];
-        $monthName = $thaiMonths[$monthNum] ?? 'ไม่ทราบเดือน';
-        $department = $row['department'];
-        $category = strtolower(trim($row['category'])); // ex: "opd", "ipd", "special"
-        $avgScore = round(floatval($row['avg_productivity']), 2);
-
-        // สร้างข้อมูลเดือนหากยังไม่มี
-        if (!isset($formatted[$monthNum])) {
-            $formatted[$monthNum] = [
-                'month' => $monthName,
-                'opd' => [],
-                'ipd' => [],
-                'special' => []
+    if ($stmt->rowCount() > 0) {
+        $data = [];
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            error_log("visit_count: " . var_export($row['visit_count'], true)); 
+            $data[] = [
+                'date' => $row['date'],
+                'department' => $row['department'],
+                'category' => $row['category'],
+                'visit_count' => $row['visit_count'],
+                'NHPWU' => $row['NHPWU'],
+                'TotalHN_dy' => $row['TotalHN_dy'],
+                'FTE_1' => $row['FTE_1'],
+                'rn_actual' => $row['rn_actual'],
+                'rn_actual_ADJ' => $row['rn_actual_ADJ'],
+                'na_actual' => $row['na_actual'],
+                'na_actual_ADJ' => $row['na_actual_ADJ'],
+                'total_actual' => $row['total_actual'],
+                'productivity_score' => $row['productivity_score'],
             ];
         }
 
-        // ใส่ข้อมูลลงใน category ที่ถูกต้อง
-        if (in_array($category, ['opd', 'ipd', 'special'])) {
-            $formatted[$monthNum][$category][$department] = $avgScore;
-        }
+        echo json_encode(["status" => "success", "data" => $data]);
+    } else {
+        echo json_encode(["status" => "error", "message" => "No data found"]);
     }
-
-    // เรียงตามเดือน
-    ksort($formatted);
-    $formatted = array_values($formatted);
-
-    echo json_encode($formatted);
 } catch (Exception $e) {
     echo json_encode(array("status" => "error", "message" => $e->getMessage()));
 }
