@@ -7,27 +7,30 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 try {
     // ถ้ามี role_id ให้ดึงเมนูทั้งหมด และดูว่าบทบาทนี้มีสิทธิ์ (status) หรือไม่ในแต่ละเมนู
-    if (!empty($input->role_id)) {
-        $role_id = $input->role_id;
+    // $role_id = $input->role_id;
 
-        // สร้างคำสั่ง SQL:
-        // - ดึงข้อมูลเมนูทั้งหมดจากตาราง menu
-        // - ใช้ LEFT JOIN กับ permission เพื่อตรวจสอบว่า role_id นี้มีสิทธิ์เข้าถึงเมนูหรือไม่
-        // - หากไม่มีสิทธิ์ใน permission จะได้ status = null
-        $query = "SELECT menu.id, menu.name, menu.path_name, permission.status
-              FROM menu
-              LEFT JOIN permission ON menu.id = permission.menu_id AND permission.role_id = ?
-              GROUP BY menu.id";
+    // สร้างคำสั่ง SQL:
+    // - ดึงข้อมูลเมนูทั้งหมดจากตาราง menu
+    // - ใช้ LEFT JOIN กับ permission เพื่อตรวจสอบว่า role_id นี้มีสิทธิ์เข้าถึงเมนูหรือไม่
+    // - หากไม่มีสิทธิ์ใน permission จะได้ status = null
+    $query = "SELECT 
+m.id,
+m.name,
+m.path_name,
+ (SELECT JSON_ARRAYAGG(
+  JSON_OBJECT(
+    'name', sm.name,
+    'path_name', sm.path_name
+  )) 
+        FROM sub_menu sm 
+        WHERE sm.menu_id = m.id) as sub_menu
+FROM menu m
+                LEFT JOIN permission ON m.id = permission.menu_id 
+                 WHERE  permission.role_id = ? AND permission.status = 1;";
 
-        $stmt = $dbh->prepare($query);
-        $stmt->execute([$role_id]);
-    } else {
-        // ถ้าไม่มีการส่ง role_id มา แสดงว่าใช้สำหรับตอนสร้าง role ใหม่
-        // ดังนั้นให้ดึงเมนูทั้งหมด และใส่ status = 0 เป็นค่า default (ยังไม่มีสิทธิ์)
-        $query = "SELECT id, name, path_name, 0 as status FROM menu";
-        $stmt = $dbh->prepare($query);
-        $stmt->execute();
-    }
+    $stmt = $dbh->prepare($query);
+    $stmt->execute([$role_id]);
+
 
     // แปลงผลลัพธ์ให้อยู่ในรูปแบบ array
     $results = $stmt->fetchAll(PDO::FETCH_ASSOC);

@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
-    
+
     $query = "
        SELECT *,w.ward_id as real_ward_id,p.employee_code as real_employee_code FROM intern_productivity.nursing_hours nh INNER JOIN intern_productivity.productivity p ON nh.NH_id = p.NH_id INNER JOIN ward w ON nh.ward_id = w.ward_id;
     ";
@@ -31,7 +31,7 @@ try {
         $productivity = ($TotalHN_dy * 100) / $totalActual;
         $currenttime = date("Y-m-d");
 
-        $sqlAdd = "INSERT INTO history(date,employee_code,ward_id,visit_count,NHPWU,TotalHN_dy,FTE_1,rn_actual,na_actual,total_actual,productivity_score) VALUES (?,?,?,?,?,?,?,?,?,?,?)";
+        $sqlAdd = "INSERT INTO history(date,employee_code,ward_id,visit_count,NHPWU,TotalHN_dy,FTE_1,rn_actual,na_actual,total_actual,productivity_score,rn_actual_ADJ,na_actual_ADJ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)";
         $stmt1 = $dbh->prepare($sqlAdd);
         $stmt1->bindParam(1, $currenttime);
         $stmt1->bindParam(2, $result['employee_code']);
@@ -44,18 +44,15 @@ try {
         $stmt1->bindParam(9, $result['na_actual']);
         $stmt1->bindParam(10, $result['Total_Actual']);
         $stmt1->bindParam(11, $productivity);
+        $stmt1->bindParam(12, $result['rn_actual_ADJ']);
+        $stmt1->bindParam(13, $result['na_actual_ADJ']);
         $stmt1->execute();
 
     }
 
-    // echo json_encode(["status" => "success", "data" => $results]);
 
-    // if (1 == 1) {
-    //     // $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    //     echo json_encode(["status" => "success", "data" => $results]);
-    // } else {
-    //     echo json_encode(["status" => "error", "message" => "No data found"]);
-    // }
+
+
 } catch (Exception $e) {
     echo json_encode(array("status" => "error", "message" => $e->getMessage()));
 }
