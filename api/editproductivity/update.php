@@ -10,9 +10,9 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     exit;
 }
 
-$department     = $input["department"] ?? null;
-$rn_actual      = $input["rn_actual"] ?? null;
-$na_actual      = $input["na_actual"] ?? null;
+$department = $input["department"] ?? null;
+$rn_actual  = $input["rn_actual"] ?? null;
+$na_actual  = $input["na_actual"] ?? null;
 
 if (!$department || $rn_actual === null || $na_actual === null) {
     echo json_encode([
@@ -23,7 +23,7 @@ if (!$department || $rn_actual === null || $na_actual === null) {
 }
 
 try {
-    // แปลง department → ward_id
+    // ดึง ward_id จาก department
     $wardStmt = $dbh->prepare("SELECT ward_id FROM ward WHERE department = :department");
     $wardStmt->bindParam(":department", $department);
     $wardStmt->execute();
@@ -39,7 +39,7 @@ try {
 
     $ward_id = $ward["ward_id"];
 
-    // ดึงข้อมูล productivity ล่าสุด
+    // ดึงข้อมูล productivity ล่าสุดของ ward นั้น
     $query = "
         SELECT 
             p.p_id, 
@@ -64,13 +64,13 @@ try {
         exit;
     }
 
-    $row              = $stmt->fetch(PDO::FETCH_ASSOC);
-    $visit_count      = floatval($row['visit_count']);
-    $NHPWU            = floatval($row['NHPWU']);
-    $FTE_1            = floatval($row['FTE_1']);
-    $productivity_id  = intval($row['p_id']);
+    $row             = $stmt->fetch(PDO::FETCH_ASSOC);
+    $visit_count     = floatval($row['visit_count']);
+    $NHPWU           = floatval($row['NHPWU']);
+    $FTE_1           = floatval($row['FTE_1']);
+    $productivity_id = intval($row['p_id']);
 
-    if ($FTE_1   <= 0) {
+    if ($FTE_1 <= 0) {
         echo json_encode([
             "status" => "error",
             "message" => "ค่า 1FTE ไม่ถูกต้อง"
@@ -78,17 +78,17 @@ try {
         exit;
     }
 
-    // คำนวณ productivity score
-    $totalActual        = ($rn_actual + $na_actual) * $FTE_1 ;
-    $requiredHours      = $visit_count * $NHPWU;
-    $productivity       = ($totalActual > 0) ? ($requiredHours * 100) / $totalActual : 0;
+    // คำนวณ Total_Actual
+    $totalActual = ($rn_actual + $na_actual) * $FTE_1;
+    $requiredHours = $visit_count * $NHPWU;
+    $productivity = ($totalActual > 0) ? ($requiredHours * 100) / $totalActual : 0;
 
-    // อัปเดตข้อมูลและฟิลด์ Date
+    // อัปเดตข้อมูล โดยเขียนลงใน rn_actual_ADJ และ na_actual_ADJ แทน
     $update = "
         UPDATE productivity
         SET 
-            rn_actual = :rn_actual,
-            na_actual = :na_actual,
+            rn_actual_ADJ = :rn_actual,
+            na_actual_ADJ = :na_actual,
             Total_Actual = :Total_Actual,
             `Date` = NOW()
         WHERE p_id = :p_id
@@ -96,7 +96,6 @@ try {
     $updateStmt = $dbh->prepare($update);
     $updateStmt->bindParam(':rn_actual', $rn_actual, PDO::PARAM_INT);
     $updateStmt->bindParam(':na_actual', $na_actual, PDO::PARAM_INT);
-    // $updateStmt->bindParam(':productivity_score', $productivity_score);
     $updateStmt->bindParam(':Total_Actual', $totalActual);
     $updateStmt->bindParam(':p_id', $productivity_id, PDO::PARAM_INT);
 
