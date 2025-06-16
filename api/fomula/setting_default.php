@@ -17,7 +17,7 @@ if (!$data || !is_array($data)) {
 
 try {
     $query = "
-        INSERT INTO `menu` (`ward`, `day`, `month`, `year`, `rn`, `na`, `employee_code`)
+        INSERT INTO `TB_default` (`ward`, `day`, `month`, `year`, `rn`, `na`, `employee_code`)
         VALUES (:ward, :day, :month, :year, :rn, :na, :employee_code)
     ";
 
