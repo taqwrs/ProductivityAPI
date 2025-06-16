@@ -40,8 +40,8 @@ try {
             'date' => $row['date'],
             'department' => $row['department'],
             'employee_code' => $row['employee_code'],
-            'na_actual' => $row['na_actual'],
-            'rn_actual' => $row['rn_actual'],
+            'na_actual' => (int)$row['na_actual'],
+            'rn_actual' => (int)$row['rn_actual'],
             'visit_count' => $total,
             'ward_id' => $row['ward_id']
         );
