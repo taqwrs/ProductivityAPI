@@ -38,8 +38,6 @@ try {
     }
 
     $ward_id = $ward["ward_id"];
-
-    // ดึงข้อมูล productivity ล่าสุดของ ward นั้น
     $query = "
         SELECT 
             p.p_id, 
