@@ -6,13 +6,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die();
 }
 try {
-    // ถ้ามี role_id ให้ดึงเมนูทั้งหมด และดูว่าบทบาทนี้มีสิทธิ์ (status) หรือไม่ในแต่ละเมนู
-    // $role_id = $input->role_id;
-
-    // สร้างคำสั่ง SQL:
-    // - ดึงข้อมูลเมนูทั้งหมดจากตาราง menu
-    // - ใช้ LEFT JOIN กับ permission เพื่อตรวจสอบว่า role_id นี้มีสิทธิ์เข้าถึงเมนูหรือไม่
-    // - หากไม่มีสิทธิ์ใน permission จะได้ status = null
     $query = "SELECT 
 m.id,
 m.name,

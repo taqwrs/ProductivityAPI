@@ -6,7 +6,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     die();
 }
 try {
-    $query = "SELECT employee_code, department, full_name FROM `users`";
+    // $query = "SELECT employee_code, department, full_name FROM `users`";
+    $query = "
+    SELECT 
+        u.employee_code, 
+        u.department, 
+        u.full_name,
+        u.role_id,
+        r.role_name
+    FROM users u
+    LEFT JOIN role r ON u.role_id = r.role_id
+    ";
 
     $stmt = $dbh->prepare($query);
     $stmt->execute();
