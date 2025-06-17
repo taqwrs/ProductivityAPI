@@ -62,7 +62,6 @@ try {
             );
         }
 
-
         echo json_encode(["status" => "success", "data" => $data]);
     } else {
         echo json_encode(["status" => "error", "message" => "No data found"]);
