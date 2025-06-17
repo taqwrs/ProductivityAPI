@@ -22,11 +22,13 @@ try {
         JOIN nursing_hours nh ON p.NH_id = nh.NH_id
         JOIN users u ON p.employee_code = u.employee_code
         WHERE w.category = :category
+        AND w.department = :div
         ORDER BY w.department, p.date DESC
     ";
 
     $stmt = $dbh->prepare($query);
     $stmt->bindParam(":category", $category);
+    $stmt->bindParam(":div", $div);
     $stmt->execute();
     $data = [];
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
