@@ -23,7 +23,7 @@ if (!$department || $rn_actual === null || $na_actual === null) {
 }
 
 try {
-    // ดึง ward_id จาก department
+    
     $wardStmt = $dbh->prepare("SELECT ward_id FROM ward WHERE department = :department");
     $wardStmt->bindParam(":department", $department);
     $wardStmt->execute();
