@@ -83,7 +83,6 @@ try {
     $requiredHours = $visit_count * $NHPWU;
     $productivity = ($totalActual > 0) ? ($requiredHours * 100) / $totalActual : 0;
 
-    // อัปเดตข้อมูล โดยเขียนลงใน rn_actual_ADJ และ na_actual_ADJ แทน
     $update = "
         UPDATE productivity
         SET 
