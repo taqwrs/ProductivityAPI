@@ -3,7 +3,7 @@ include "../config/jwt.php";
 $input = json_decode(file_get_contents("php://input"), true);
 
 $category = $input["category"] ?? "IPD";
-$div = $input["div"] ?? ""; // <<== เพิ่มบรรทัดนี้เพื่อให้ $div มีค่า
+$div = $input["div"] ?? ""; 
 $date = $input["date"] ?? date("Y-m-d");
 
 try {
