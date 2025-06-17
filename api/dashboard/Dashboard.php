@@ -16,7 +16,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 try {
     $dep = $input->dep;
     $query = "
-       SELECT *,w.ward_id as real_ward_id,p.employee_code as real_employee_code FROM intern_productivity.nursing_hours nh INNER JOIN intern_productivity.productivity p ON nh.NH_id = p.NH_id INNER JOIN ward w ON nh.ward_id = w.ward_id
+       SELECT *,w.ward_id as real_ward_id,p.employee_code as real_employee_code 
+       FROM intern_productivity.nursing_hours nh 
+       INNER JOIN intern_productivity.productivity p ON nh.NH_id = p.NH_id 
+       INNER JOIN ward w ON nh.ward_id = w.ward_id
         WHERE w.category = ?
     ";
 
@@ -38,7 +41,12 @@ try {
 
             $TotalHN_dy = $row['NHPWU'] * $total;
             $totalActual = $row['Total_Actual'];
-            $productivity = ($TotalHN_dy * 100) / $totalActual;
+            if ( $TotalHN_dy !== null && $totalActual !== null && $totalActual != 0) {
+                $productivity = ($TotalHN_dy * 100) / $totalActual;
+            } else {
+                $productivity = 0; // 
+            }
+
 
             $data[] = array(
                 'NHPWU' => $row['NHPWU'],
