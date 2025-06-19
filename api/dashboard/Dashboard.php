@@ -35,18 +35,25 @@ try {
             $IOPD = $row['category'];
 
             // echo $IOPD;
-
+            if ($IOPD !== 'SPU') {
             $response = @file_get_contents("http://192.168.2.21/productivity/getWardNow.php?IOPD=$IOPD&ward=" . urlencode($ward));
             $total = json_decode($response, true);
+            }
+            else  {
+                $total =$row['visit_count'];
+            }
+
+            $rn_actual = $row['rn_actual_ADJ'] !== null ? (int)$row['rn_actual_ADJ'] : (int)$row['rn_actual'];
+            $na_actual = $row['na_actual_ADJ'] !== null ? (int)$row['na_actual_ADJ'] : (int)$row['na_actual'];
+            $FTE_1 = $row['FTE_1'];
 
             $TotalHN_dy = $row['NHPWU'] * $total;
-            $totalActual = $row['Total_Actual'];
+            $totalActual = ($rn_actual+ $na_actual)* $FTE_1;
             if ( $TotalHN_dy !== null && $totalActual !== null && $totalActual != 0) {
                 $productivity = ($TotalHN_dy * 100) / $totalActual;
             } else {
                 $productivity = 0; // 
             }
-
 
             $data[] = array(
                 'NHPWU' => $row['NHPWU'],
@@ -59,8 +66,8 @@ try {
                 'ward_id' => $row['real_ward_id'],
                 'employee_code' => $row['real_employee_code'],
                 'TotalHN_dy' => $TotalHN_dy,
-                'rn_actual' => ($row['rn_actual_ADJ'] !== null ? $row['rn_actual_ADJ'] : $row['rn_actual']),
-                'na_actual' => ($row['na_actual_ADJ'] !== null ? $row['na_actual_ADJ'] : $row['na_actual']),
+                'rn_actual' => ($row['rn_actual_ADJ'] !== null ? (int)$row['rn_actual_ADJ'] : (int)$row['rn_actual']),
+                'na_actual' => ($row['na_actual_ADJ'] !== null ? (int)$row['na_actual_ADJ'] : (int)$row['na_actual']),
                 // 'rn_actual' => $row['rn_actual'],
                 // 'na_actual' => $row['na_actual'],
                 'productivity_score' => $productivity,
