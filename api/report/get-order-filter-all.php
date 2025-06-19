@@ -20,33 +20,33 @@ try {
     $filterType = $input->filterType ?? 'day';
 
     if ($filterType === 'day') {
-        
+
         $query = "
-            SELECT 
-                h.date,
-                h.employee_code,
-                h.history_id,
-                h.ward_id,
-                w.department,
-                w.category,
-                h.visit_count,
-                h.NHPWU,
-                h.TotalHN_dy,
-                h.FTE_1,
-                h.rn_actual,
-                h.rn_actual_ADJ,
-                h.na_actual,
-                h.na_actual_ADJ
-            FROM intern_productivity.history h
-            INNER JOIN intern_productivity.ward w ON h.ward_id = w.ward_id
-        ";
+        SELECT 
+            history.*,
+            ward.department,
+            ward.category,
+            ward.ward_id AS real_ward_id
+        FROM 
+            intern_productivity.history
+        INNER JOIN 
+            intern_productivity.ward ON history.ward_id = ward.ward_id
+    ";
 
         if (!empty($startDate) && !empty($endDate)) {
-            $query .= "Where h.date BETWEEN :startDate AND :endDate";
+            $query .= " WHERE history.date BETWEEN :startDate AND :endDate";
         }
 
-        $query .= " ORDER BY h.date DESC";
+        $query .= " ORDER BY history.date DESC, ward.ward_id ASC";
 
+        $stmt = $dbh->prepare($query);
+
+        if (!empty($startDate) && !empty($endDate)) {
+            $stmt->bindParam(":startDate", $startDate);
+            $stmt->bindParam(":endDate", $endDate);
+        }
+
+        $stmt->execute();
         $stmt = $dbh->prepare($query);
 
         if (!empty($startDate) && !empty($endDate)) {
@@ -76,8 +76,7 @@ try {
                     'rn_actual' => $rn_actual,
                     'na_actual' => $na_actual,
                     'total_actual' => $total_actual,
-                    'productivity_score' => round($productivity_score, 2),
-                    'canCalculate' => true,
+                    'productivity_score' => $row['productivity_score'],
                     'message' => ''
                 ];
             }
@@ -133,7 +132,6 @@ try {
                     'na_actual' => $na_actual,
                     'total_actual' => $total_actual,
                     'productivity_score' => $row['productivity_score_mth'],
-                    'canCalculate' => true,
                     'message' => ''
                 ];
             }
@@ -163,7 +161,7 @@ try {
             `history` inner join ward on history.ward_id = ward.ward_id where history.date BETWEEN :startDate AND :endDate GROUP by ward.ward_id
             ";
 
-         $stmt = $dbh->prepare($query);
+        $stmt = $dbh->prepare($query);
         $stmt->bindParam(":startDate", $startDate);
         $stmt->bindParam(":endDate", $endDate);
 
@@ -190,7 +188,6 @@ try {
                     'na_actual' => $na_actual,
                     'total_actual' => $total_actual,
                     'productivity_score' => $row['productivity_score_yr'],
-                    'canCalculate' => true,
                     'message' => ''
                 ];
             }
@@ -206,7 +203,6 @@ try {
             echo json_encode(["status" => "error", "message" => "No data found"]);
         }
     }
-
 } catch (Exception $e) {
     echo json_encode(array("status" => "error", "message" => $e->getMessage()));
 }
