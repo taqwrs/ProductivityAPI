@@ -76,7 +76,7 @@ try {
                     'rn_actual' => $rn_actual,
                     'na_actual' => $na_actual,
                     'total_actual' => $total_actual,
-                    'productivity_score' => $row['productivity_score'],
+                    'productivity_score' => (int)$row['productivity_score'],
                     'message' => ''
                 ];
             }
