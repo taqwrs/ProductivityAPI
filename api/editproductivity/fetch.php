@@ -3,11 +3,11 @@ include "../config/jwt.php";
 $input = json_decode(file_get_contents("php://input"), true);
 
 $category = $input["category"] ?? "IPD";
-$div = $input["div"] ?? ""; // <<== เพิ่มบรรทัดนี้เพื่อให้ $div มีค่า
+$div = $input["div"] ?? ""; 
 $date = $input["date"] ?? date("Y-m-d");
 
 try {
-    // ดึง role_id กับ department ของ user นี้มาก่อน
+  
     $query_user = "SELECT * FROM users WHERE employee_code = :employee_code";
     $stmt1 = $dbh->prepare($query_user);
     $stmt1->bindParam(":employee_code", $employee_code);
@@ -18,42 +18,46 @@ try {
         $r_id = $row['role_id'];
     }
 
-    // query หลัก
-    $query = "
-        SELECT 
-            w.department,
-            w.ward_id,
-            p.date,
-            p.rn_actual,
-            p.rn_actual_ADJ,
-            p.na_actual,
-            p.na_actual_ADJ,
-            p.visit_count,
-            nh.NHPWU,
-            u.employee_code
-        FROM productivity p
-        JOIN ward w ON p.ward_id = w.ward_id
-        JOIN nursing_hours nh ON p.NH_id = nh.NH_id
-        JOIN users u ON p.employee_code = u.employee_code
-        WHERE 1 = 1
-    ";
+   $query = "
+    SELECT 
+        w.department,
+        w.ward_id,
+        w.category,
+        p.date,
+        p.rn_actual,
+        p.rn_actual_ADJ,
+        p.na_actual,
+        p.na_actual_ADJ,
+        p.visit_count,
+        nh.NHPWU,
+        nh.FTE_1,
+        u.employee_code
+    FROM productivity p
+    JOIN ward w ON p.ward_id = w.ward_id
+    JOIN users u ON p.employee_code = u.employee_code
+    LEFT JOIN nursing_hours nh ON nh.NH_id = (
+        SELECT NH_id 
+        FROM productivity p2 
+        WHERE p2.ward_id = p.ward_id 
+        ORDER BY p2.date DESC 
+        LIMIT 1
+    )
+    WHERE 1 = 1
+";
 
-    // filter category
+
     if ($category !== "" && strtoupper($category) !== "ALL") {
         $query .= " AND w.category = :category";
     }
 
-    // ถ้าไม่ใช่ role 9 หรือ 6 จะ filter ตาม department
     if ($r_id !== 9 && $r_id !== 6) {
         $query .= " AND w.department = :div";
     }
 
     $query .= " ORDER BY w.department, p.date DESC";
 
-    // prepare query
     $stmt = $dbh->prepare($query);
 
-    // bind param
     if ($category !== "" && strtoupper($category) !== "ALL") {
         $stmt->bindParam(":category", $category);
     }
@@ -64,29 +68,30 @@ try {
 
     $stmt->execute();
 
-    // เตรียม array data
     $data = [];
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
         $ward = $row['department'];
+        if (strtoupper($ward) === 'SPU') {
+            $visit_count = $row['visit_count'];
+        } else {
+            $response = @file_get_contents("http://192.168.2.21/productivity/getWardNow.php?IOPD=" . urlencode($row['category']) . "&ward=" . urlencode($ward));
+            $api_data = json_decode($response, true);
+            $visit_count = ($api_data && is_numeric($api_data)) ? $api_data : $row['visit_count'];
+        }
 
-        // ไปดึง visit_count ล่าสุดจาก API
-        $response = @file_get_contents("http://192.168.2.21/productivity/getWardNow.php?IOPD=" . urlencode($category) . "&ward=" . urlencode($ward));
-        $total = json_decode($response, true);
-
-        // build array
         $data[] = array(
             'NHPWU' => $row['NHPWU'],
+            'FTE_1' => $row['FTE_1'], 
             'date' => $row['date'],
             'department' => $row['department'],
             'employee_code' => $row['employee_code'],
             'na_actual' => ($row['na_actual_ADJ'] !== null ? (int)$row['na_actual_ADJ'] : (int)$row['na_actual']),
             'rn_actual' => ($row['rn_actual_ADJ'] !== null ? (int)$row['rn_actual_ADJ'] : (int)$row['rn_actual']),
-            'visit_count' => $total,
+            'visit_count' => $visit_count,
             'ward_id' => $row['ward_id']
         );
     }
 
-    // return json
     echo json_encode([
         "status" => "success",
         "data" => $data
@@ -98,3 +103,4 @@ try {
         "message" => $e->getMessage()
     ]);
 }
+?>
