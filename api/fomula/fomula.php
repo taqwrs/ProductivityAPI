@@ -9,22 +9,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 try {
     $query = "
-    SELECT 
-        w.department,
-        w.category,
-        nh.NHPWU,
-        nh.FTE_1,
-        nh.date
+        SELECT 
+            w.department,
+            w.category,
+            nh.NHPWU,
+            nh.FTE_1,
+            nh.date
         FROM nursing_hours nh
         INNER JOIN ward w ON nh.ward_id = w.ward_id
         WHERE nh.active = 1
-        AND nh.date = (
-        SELECT MAX(nh2.date) 
-        FROM nursing_hours nh2 
-        WHERE nh2.ward_id = nh.ward_id AND nh2.active = 1
-    )
-    GROUP BY nh.ward_id
-";
+        GROUP BY nh.ward_id
+    ";
     $stmt = $dbh->prepare($query);
     $stmt->execute();
 
@@ -38,3 +33,4 @@ try {
 } catch (Exception $e) {
     echo json_encode(["status" => "error", "message" => $e->getMessage()]);
 }
+?>

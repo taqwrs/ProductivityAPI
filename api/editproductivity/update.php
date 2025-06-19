@@ -13,7 +13,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 $department = $input["department"] ?? null;
 $rn_actual  = $input["rn_actual"] ?? null;
 $na_actual  = $input["na_actual"] ?? null;
-$visit_count = $input["visit_count"] ?? null; // เพิ่มการรับค่า visit_count
+$visit_count = $input["visit_count"] ?? null;
 
 if (!$department || $rn_actual === null || $na_actual === null) {
     echo json_encode([
