@@ -26,8 +26,13 @@ try {
         $response = @file_get_contents("http://192.168.2.21/productivity/getWardNow.php?ward=" . urlencode($ward));
         $total = json_decode($response, true);
 
+        $rn_actual = $row['rn_actual_ADJ'] !== null ? (int) $row['rn_actual_ADJ'] : (int) $row['rn_actual'];
+        $na_actual = $row['na_actual_ADJ'] !== null ? (int) $row['na_actual_ADJ'] : (int) $row['na_actual'];
+     
+
         $TotalHN_dy = $result['NHPWU'] * $total;
-        $totalActual = $result['Total_Actual'];
+        // $totalActual = $result['Total_Actual'];
+        $totalActual = ($rn_actual+$na_actual)*$result['FTE_1'];
         $productivity = ($TotalHN_dy * 100) / $totalActual;
         $currenttime = date("Y-m-d");
 
@@ -42,7 +47,8 @@ try {
         $stmt1->bindParam(7, $result['FTE_1']);
         $stmt1->bindParam(8, $result['rn_actual']);
         $stmt1->bindParam(9, $result['na_actual']);
-        $stmt1->bindParam(10, $result['Total_Actual']);
+        $stmt1->bindParam(10, $totalActual);
+        // $stmt1->bindParam(10, $result['Total_Actual']);
         $stmt1->bindParam(11, $productivity);
         $stmt1->bindParam(12, $result['rn_actual_ADJ']);
         $stmt1->bindParam(13, $result['na_actual_ADJ']);
