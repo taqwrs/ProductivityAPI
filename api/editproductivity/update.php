@@ -121,7 +121,6 @@ try {
         $updateStmt->bindParam(':Total_Actual', $totalActual);
         $updateStmt->bindParam(':p_id', $productivity_id, PDO::PARAM_INT);
     } else {
-        // อัปเดตเฉพาะข้อมูลพนักงานสำหรับ IPD และ OPD
         $update = "
             UPDATE productivity
             SET 
