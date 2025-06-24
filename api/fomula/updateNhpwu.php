@@ -9,7 +9,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $input = json_decode(file_get_contents("php://input"), true);
 
-// ตรวจสอบ input
 if (!isset($input['department']) || !isset($input['NHPWU'])) {
     echo json_encode(["status" => "error", "message" => "กรุณาระบุ department และ NHPWU"]);
     exit;
@@ -17,13 +16,19 @@ if (!isset($input['department']) || !isset($input['NHPWU'])) {
 
 $department = $input['department'];
 $NHPWU = floatval($input['NHPWU']);
+$date = isset($input['date']) ? $input['date'] : date('Y-m-d'); 
+
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) {
+    echo json_encode(["status" => "error", "message" => "รูปแบบวันที่ไม่ถูกต้อง กรุณาใช้รูปแบบ YYYY-MM-DD"]);
+    exit;
+}
 
 try {
     // ค้นหา ward_id
     $stmt = $dbh->prepare("SELECT ward_id FROM ward WHERE department = ?");
     $stmt->execute([$department]);
     $ward = $stmt->fetch(PDO::FETCH_ASSOC);
-
+    
     if (!$ward) {
         echo json_encode(["status" => "error", "message" => "ไม่พบแผนก: " . $department]);
         exit;
@@ -31,21 +36,41 @@ try {
 
     $ward_id = $ward['ward_id'];
 
-    $stmt = $dbh->prepare("SELECT NH_id FROM nursing_hours WHERE ward_id = ? AND active = 1");
+    // ค้นหา nursing_hours ปัจจุบัน
+    $stmt = $dbh->prepare("SELECT NH_id, NHPWU FROM nursing_hours WHERE ward_id = ? AND active = 1");
     $stmt->execute([$ward_id]);
     $existing = $stmt->fetch(PDO::FETCH_ASSOC);
-
+    
     if ($existing) {
+        $oldNHPWU = $existing['NHPWU'];
 
-        $stmt = $dbh->prepare("UPDATE nursing_hours SET NHPWU = ?, employee_code = ? WHERE NH_id = ?");
-        $stmt->execute([$NHPWU, $employee_code, $existing['NH_id']]);
+        // อัปเดตข้อมูล
+        $stmt = $dbh->prepare("UPDATE nursing_hours SET NHPWU = ?, employee_code = ?, date = ? WHERE NH_id = ?");
+        $stmt->execute([$NHPWU, $employee_code, $date, $existing['NH_id']]);
+
+        // Insert log
+        $stmt = $dbh->prepare("INSERT INTO nursing_hours_log (NH_id, ward_id, department, old_NHPWU, new_NHPWU, employee_code)
+                               VALUES (?, ?, ?, ?, ?, ?)");
+        $stmt->execute([
+            $existing['NH_id'],
+            $ward_id,
+            $department,
+            $oldNHPWU,
+            $NHPWU,
+            $employee_code
+        ]);
 
         echo json_encode([
             "status" => "success",
-            "message" => "อัปเดต NHPWU สำหรับ " . $department . " เรียบร้อย"
+            "message" => "อัปเดต NHPWU และวันที่สำหรับ " . $department . " เรียบร้อย",
+            "data" => [
+                "department" => $department,
+                "NHPWU" => $NHPWU,
+                "date" => $date,
+                "NH_id" => $existing['NH_id']
+            ]
         ]);
     } else {
-        // ไม่มีข้อมูลให้ update
         echo json_encode([
             "status" => "warning",
             "message" => "ไม่พบข้อมูล nursing_hours ของ " . $department . " ที่ active = 1"
@@ -58,3 +83,4 @@ try {
         "message" => "เกิดข้อผิดพลาดในการบันทึกข้อมูล: " . $e->getMessage()
     ]);
 }
+?>

@@ -53,9 +53,7 @@ try {
     if ($r_id !== 9 && $r_id !== 6) {
         $query .= " AND w.department = :div";
     }
-
     $query .= " ORDER BY w.department, p.date DESC";
-
     $stmt = $dbh->prepare($query);
 
     if ($category !== "" && strtoupper($category) !== "ALL") {
