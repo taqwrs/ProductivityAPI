@@ -68,8 +68,6 @@ try {
                 'TotalHN_dy' => $TotalHN_dy,
                 'rn_actual' => ($row['rn_actual_ADJ'] !== null ? (int)$row['rn_actual_ADJ'] : (int)$row['rn_actual']),
                 'na_actual' => ($row['na_actual_ADJ'] !== null ? (int)$row['na_actual_ADJ'] : (int)$row['na_actual']),
-                // 'rn_actual' => $row['rn_actual'],
-                // 'na_actual' => $row['na_actual'],
                 'productivity_score' => $productivity,
                 'Total_Actual' => $totalActual,
                 'department' => $row['department'],
