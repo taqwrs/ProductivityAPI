@@ -77,6 +77,20 @@ try {
                     'productivity_score' => round($productivity_score, 2),
                     'message' => ''
                 ];
+                // $data[] = [
+                //     'date' => $row['date'],
+                //     'department' => $row['department'],
+                //     'category' => $row['category'],
+                //     'visit_count' => $row['visit_count'],
+                //     'NHPWU' => $row['NHPWU'],
+                //     'TotalHN_dy' => (float)$row['TotalHN_dy'],
+                //     'FTE_1' => $row['FTE_1'],
+                //     'rn_actual' => $rn_actual,
+                //     'na_actual' => $na_actual,
+                //     'total_actual' => $row['total_actual'],
+                //     'productivity_score' => $row['productivity_score'],
+                //     'message' => ''
+                // ];
             }
 
             echo json_encode([
@@ -114,14 +128,14 @@ try {
             $data = [];
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 
-                $rn_actual = (int)$row['rn_AVG'];
-                $na_actual = (int)$row['na_AVG'];
+                $rn_actual = (float)$row['rn_AVG'];
+                $na_actual = (float)$row['na_AVG'];
                 $TotalHN_mth = $row['visit_count_mth'] * $row['NHPWU'];
 
                 // $total_actual = ($rn_actual + $na_actual) * 24;
 
-                $FTE_1 = (int)$row['FTE_1'] * 24;
-                $total_actual = ((int)$na_actual + (int)$rn_actual) * $FTE_1;
+                $FTE_1 = (float)$row['FTE_1'] * 24;
+                $total_actual = ((float)$na_actual + (float)$rn_actual) * $FTE_1;
                 $productivity_score = ($total_actual > 0)
                     ? ($TotalHN_mth * 100) / $total_actual
                     : 0;
@@ -177,13 +191,13 @@ try {
             $data = [];
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 
-                $rn_actual = (int)$row['rn_AVG'];
-                $na_actual = (int)$row['na_AVG'];
+                $rn_actual = (float)$row['rn_AVG'];
+                $na_actual = (float)$row['na_AVG'];
                 $TotalHN_yr = $row['visit_count_yr'] * $row['NHPWU'];
 
-                // $total_actual = ((int)$rn_actual + (int)$na_actual) * 289;
+                // $total_actual = ((float)$rn_actual + (float)$na_actual) * 289;
                 $FTE_1 = $row['FTE_1'] * 289;
-                $total_actual = ((int)$na_actual + (int)$rn_actual) * $FTE_1;
+                $total_actual = ((float)$na_actual + (float)$rn_actual) * $FTE_1;
                 $productivity_score = ($total_actual > 0)
                     ? ($TotalHN_yr * 100) / $total_actual
                     : 0;
