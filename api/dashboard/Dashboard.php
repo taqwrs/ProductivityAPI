@@ -43,8 +43,8 @@ try {
                 $total =$row['visit_count'];
             }
 
-            $rn_actual = $row['rn_actual_ADJ'] !== null ? (int)$row['rn_actual_ADJ'] : (int)$row['rn_actual'];
-            $na_actual = $row['na_actual_ADJ'] !== null ? (int)$row['na_actual_ADJ'] : (int)$row['na_actual'];
+            $rn_actual = $row['rn_actual_ADJ'] !== null ? (float)$row['rn_actual_ADJ'] : (float)$row['rn_actual'];
+            $na_actual = $row['na_actual_ADJ'] !== null ? (float)$row['na_actual_ADJ'] : (float)$row['na_actual'];
             $FTE_1 = $row['FTE_1'];
 
             $TotalHN_dy = $row['NHPWU'] * $total;
@@ -56,7 +56,7 @@ try {
             }
 
             $data[] = array(
-                'NHPWU' => $row['NHPWU'],
+                'NHPWU' => (float)$row['NHPWU'],
                 'date' => $row['date'],
                 'FTE_1' => $row['FTE_1'],
                 'active' => $row['active'],
@@ -66,8 +66,8 @@ try {
                 'ward_id' => $row['real_ward_id'],
                 'employee_code' => $row['real_employee_code'],
                 'TotalHN_dy' => $TotalHN_dy,
-                'rn_actual' => ($row['rn_actual_ADJ'] !== null ? (int)$row['rn_actual_ADJ'] : (int)$row['rn_actual']),
-                'na_actual' => ($row['na_actual_ADJ'] !== null ? (int)$row['na_actual_ADJ'] : (int)$row['na_actual']),
+                'rn_actual'=> $rn_actual,
+                'na_actual'=> $na_actual,
                 'productivity_score' => $productivity,
                 'Total_Actual' => $totalActual,
                 'department' => $row['department'],
