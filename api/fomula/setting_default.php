@@ -23,10 +23,8 @@ if (isset($input['data']) && is_array($input['data'])) {
         $stmt_user = $dbh->prepare($query_user);
         $stmt_user->bindParam(":employee_code", $employee_code);
         $stmt_user->execute();
-
         $dep = null;
         $r_id = null;
-
         while ($row = $stmt_user->fetch(PDO::FETCH_ASSOC)) {
             $dep = $row['department'];
             $r_id = $row['role_id'];
@@ -56,8 +54,6 @@ if (isset($input['data']) && is_array($input['data'])) {
             $day = (int)$row['day'];
             $month = (int)$row['month'];
             $year = (int)$row['year'];
-            
-            // Handle decimal values for rn and na
             $rn = null;
             $na = null;
             
