@@ -19,7 +19,6 @@ if (isset($input['data']) && is_array($input['data'])) {
     $data = $input['data'];
     
     try {
-        // ดึงข้อมูล user เพื่อตรวจสอบสิทธิ์ก่อนการ INSERT
         $query_user = "SELECT * FROM users WHERE employee_code = :employee_code";
         $stmt_user = $dbh->prepare($query_user);
         $stmt_user->bindParam(":employee_code", $employee_code);
@@ -32,8 +31,7 @@ if (isset($input['data']) && is_array($input['data'])) {
             $dep = $row['department'];
             $r_id = $row['role_id'];
         }
-
-        // Start transaction
+        
         $dbh->beginTransaction();
         
         $insertQuery = "
@@ -49,7 +47,6 @@ if (isset($input['data']) && is_array($input['data'])) {
         foreach ($data as $index => $row) {
             $processed++;
             
-
             if (!isset($row['ward']) || !isset($row['day']) || !isset($row['month']) || !isset($row['year'])) {
                 $errors[] = "Row $index: Missing required fields (ward, day, month, year)";
                 continue;
@@ -59,8 +56,26 @@ if (isset($input['data']) && is_array($input['data'])) {
             $day = (int)$row['day'];
             $month = (int)$row['month'];
             $year = (int)$row['year'];
-            $rn = isset($row['rn']) ? $row['rn'] : null;
-            $na = isset($row['na']) ? $row['na'] : null;
+            
+            // Handle decimal values for rn and na
+            $rn = null;
+            $na = null;
+            
+            if (isset($row['rn']) && $row['rn'] !== null && $row['rn'] !== '') {
+                $rn = is_numeric($row['rn']) ? (float)$row['rn'] : null;
+                if ($rn === null) {
+                    $errors[] = "Row $index: Invalid numeric value for 'rn': " . $row['rn'];
+                    continue;
+                }
+            }
+            
+            if (isset($row['na']) && $row['na'] !== null && $row['na'] !== '') {
+                $na = is_numeric($row['na']) ? (float)$row['na'] : null;
+                if ($na === null) {
+                    $errors[] = "Row $index: Invalid numeric value for 'na': " . $row['na'];
+                    continue;
+                }
+            }
 
             if ($r_id !== null && $r_id !== 9 && $r_id !== 6) {
                 if ($ward !== $dep) {
@@ -150,6 +165,16 @@ if (isset($input['data']) && is_array($input['data'])) {
 
         if ($stmt->rowCount() > 0) {
             $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            foreach ($results as &$result) {
+                if (isset($result['rn']) && is_numeric($result['rn'])) {
+                    $result['rn'] = (float)$result['rn'];
+                }
+                if (isset($result['na']) && is_numeric($result['na'])) {
+                    $result['na'] = (float)$result['na'];
+                }
+            }
+            
             echo json_encode([
                 "status" => "ok", 
                 "data" => $results,
@@ -170,7 +195,7 @@ if (isset($input['data']) && is_array($input['data'])) {
         }
 
     } catch (Exception $e) {
-        echo json_encode(["status" => "error", "message" => $e->getMessage]);
+        echo json_encode(["status" => "error", "message" => $e->getMessage()]);
     }
 }
 ?>

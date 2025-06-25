@@ -60,8 +60,26 @@ if (isset($input['data']) && is_array($input['data'])) {
             $day = (int)$row['day'];
             $month = (int)$row['month'];
             $year = (int)$row['year'];
-            $rn = isset($row['rn']) ? $row['rn'] : null;
-            $na = isset($row['na']) ? $row['na'] : null;
+            
+            // Handle decimal values for rn and na
+            $rn = null;
+            $na = null;
+            
+            if (isset($row['rn']) && $row['rn'] !== null && $row['rn'] !== '') {
+                $rn = is_numeric($row['rn']) ? (float)$row['rn'] : null;
+                if ($rn === null) {
+                    $errors[] = "Row $index: Invalid numeric value for 'rn': " . $row['rn'];
+                    continue;
+                }
+            }
+            
+            if (isset($row['na']) && $row['na'] !== null && $row['na'] !== '') {
+                $na = is_numeric($row['na']) ? (float)$row['na'] : null;
+                if ($na === null) {
+                    $errors[] = "Row $index: Invalid numeric value for 'na': " . $row['na'];
+                    continue;
+                }
+            }
 
             if ($r_id !== null && $r_id !== 9 && $r_id !== 6) {
                 if ($ward !== $dep) {
@@ -159,6 +177,17 @@ if (isset($input['data']) && is_array($input['data'])) {
 
         if ($stmt->rowCount() > 0) {
             $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            // Ensure decimal values are properly formatted
+            foreach ($results as &$result) {
+                if (isset($result['rn']) && is_numeric($result['rn'])) {
+                    $result['rn'] = (float)$result['rn'];
+                }
+                if (isset($result['na']) && is_numeric($result['na'])) {
+                    $result['na'] = (float)$result['na'];
+                }
+            }
+            
             echo json_encode([
                 "status" => "ok", 
                 "data" => $results,
