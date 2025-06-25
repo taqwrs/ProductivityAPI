@@ -60,8 +60,6 @@ if (isset($input['data']) && is_array($input['data'])) {
             $day = (int)$row['day'];
             $month = (int)$row['month'];
             $year = (int)$row['year'];
-            
-            // Handle decimal values for rn and na
             $rn = null;
             $na = null;
             

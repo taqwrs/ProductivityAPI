@@ -45,7 +45,6 @@ try {
     WHERE 1 = 1
 ";
 
-
     if ($category !== "" && strtoupper($category) !== "ALL") {
         $query .= " AND w.category = :category";
     }
@@ -53,7 +52,10 @@ try {
     if ($r_id !== 9 && $r_id !== 6) {
         $query .= " AND w.department = :div";
     }
-    $query .= " ORDER BY w.department, p.date DESC";
+    
+    // เปลี่ยนการเรียงลำดับเป็น ward_id
+    $query .= " ORDER BY w.ward_id, p.date DESC";
+    
     $stmt = $dbh->prepare($query);
 
     if ($category !== "" && strtoupper($category) !== "ALL") {
