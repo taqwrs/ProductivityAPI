@@ -83,8 +83,8 @@ try {
             'date' => $row['date'],
             'department' => $row['department'],
             'employee_code' => $row['employee_code'],
-            'na_actual' => ($row['na_actual_ADJ'] !== null ? (int)$row['na_actual_ADJ'] : (int)$row['na_actual']),
-            'rn_actual' => ($row['rn_actual_ADJ'] !== null ? (int)$row['rn_actual_ADJ'] : (int)$row['rn_actual']),
+            'na_actual' => ($row['na_actual_ADJ'] !== null ? (float)$row['na_actual_ADJ'] : (float)$row['na_actual']),
+            'rn_actual' => ($row['rn_actual_ADJ'] !== null ? (float)$row['rn_actual_ADJ'] : (float)$row['rn_actual']),
             'visit_count' => $visit_count,
             'ward_id' => $row['ward_id']
         );

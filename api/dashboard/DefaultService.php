@@ -50,6 +50,3 @@ try {
     echo json_encode(array("status" => "error", "message" => $e->getMessage()));
 }
 
-
-//   SELECT * From history
-//           WHERE dat = ?

@@ -72,8 +72,8 @@ try {
     $NHPWU           = floatval($row['NHPWU']);
     $FTE_1           = floatval($row['FTE_1']);
     $productivity_id = intval($row['p_id']);
-    $OldRn = intval($row['rn_actual']);
-    $OldNa = intval($row['na_actual']);
+    $OldRn = floatval($row['rn_actual']);
+    $OldNa = floatval($row['na_actual']);
 
 
     $final_visit_count = ($ward_category === "SPU" && $visit_count !== null) ? $visit_count : $current_visit_count;
@@ -92,8 +92,8 @@ try {
       $insertStmt = $dbh->prepare($insertQuery);
        $insertStmt->execute([
                     ':employee_code' => $employee_code,
-                    ':rn_old' => $OldNa,
-                    ':na_old' => $OldRn,
+                    ':rn_old' => $OldRn,
+                    ':na_old' => $OldNa,
                     ':rn_new' => $rn_actual,
                     ':na_new' => $na_actual,
                     ':ward_id' => $ward_id
@@ -115,13 +115,12 @@ try {
             WHERE p_id = :p_id
         ";
         $updateStmt = $dbh->prepare($update);
-        $updateStmt->bindParam(':rn_actual', $rn_actual, PDO::PARAM_INT);
-        $updateStmt->bindParam(':na_actual', $na_actual, PDO::PARAM_INT);
-        $updateStmt->bindParam(':visit_count', $visit_count, PDO::PARAM_INT);
+        $updateStmt->bindParam(':rn_actual', $rn_actual);
+        $updateStmt->bindParam(':na_actual', $na_actual);
+        $updateStmt->bindParam(':visit_count', $visit_count);
         $updateStmt->bindParam(':Total_Actual', $totalActual);
         $updateStmt->bindParam(':p_id', $productivity_id, PDO::PARAM_INT);
     } else {
-        // อัปเดตเฉพาะข้อมูลพนักงานสำหรับ IPD และ OPD
         $update = "
             UPDATE productivity
             SET 
@@ -132,8 +131,8 @@ try {
             WHERE p_id = :p_id
         ";
         $updateStmt = $dbh->prepare($update);
-        $updateStmt->bindParam(':rn_actual', $rn_actual, PDO::PARAM_INT);
-        $updateStmt->bindParam(':na_actual', $na_actual, PDO::PARAM_INT);
+        $updateStmt->bindParam(':rn_actual', $rn_actual);
+        $updateStmt->bindParam(':na_actual', $na_actual);
         $updateStmt->bindParam(':Total_Actual', $totalActual);
         $updateStmt->bindParam(':p_id', $productivity_id, PDO::PARAM_INT);
     }

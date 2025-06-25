@@ -8,6 +8,18 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
+    $query_user = "SELECT * FROM users WHERE employee_code = :employee_code";
+    $stmt_user = $dbh->prepare($query_user);
+    $stmt_user->bindParam(":employee_code", $employee_code);
+    $stmt_user->execute();
+
+    $dep = null;
+    $r_id = null;
+    
+    while ($row = $stmt_user->fetch(PDO::FETCH_ASSOC)) {
+        $dep = $row['department'];
+        $r_id = $row['role_id'];
+    }
     $query = "
         SELECT 
             w.department,
@@ -18,9 +30,20 @@ try {
         FROM nursing_hours nh
         INNER JOIN ward w ON nh.ward_id = w.ward_id
         WHERE nh.active = 1
-        GROUP BY nh.ward_id
     ";
+
+    if ($r_id !== 9 && $r_id !== 6) {
+        $query .= " AND w.department = :department";
+    }
+
+    $query .= " GROUP BY nh.ward_id ORDER BY w.department";
+
     $stmt = $dbh->prepare($query);
+
+    if ($r_id !== 9 && $r_id !== 6) {
+        $stmt->bindParam(":department", $dep);
+    }
+
     $stmt->execute();
 
     if ($stmt->rowCount() > 0) {

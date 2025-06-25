@@ -19,14 +19,30 @@ if (isset($input['data']) && is_array($input['data'])) {
     $data = $input['data'];
     
     try {
+        $query_user = "SELECT * FROM users WHERE employee_code = :employee_code";
+        $stmt_user = $dbh->prepare($query_user);
+        $stmt_user->bindParam(":employee_code", $employee_code);
+        $stmt_user->execute();
+
+        $dep = null;
+        $r_id = null;
+
+        while ($row = $stmt_user->fetch(PDO::FETCH_ASSOC)) {
+            $dep = $row['department'];
+            $r_id = $row['role_id'];
+        }
 
         $dbh->beginTransaction();
-        
+
         $updateQuery = "
             UPDATE `TB_default`
             SET `rn` = :rn, `na` = :na, `employee_code` = :employee_code
             WHERE `ward` = :ward AND `day` = :day AND `month` = :month AND `year` = :year
         ";
+
+        if ($r_id !== null && $r_id !== 9 && $r_id !== 6) {
+            $updateQuery .= " AND `ward` = :user_department";
+        }
 
         $updateStmt = $dbh->prepare($updateQuery);
         $affected = 0;
@@ -46,9 +62,16 @@ if (isset($input['data']) && is_array($input['data'])) {
             $year = (int)$row['year'];
             $rn = isset($row['rn']) ? $row['rn'] : null;
             $na = isset($row['na']) ? $row['na'] : null;
+
+            if ($r_id !== null && $r_id !== 9 && $r_id !== 6) {
+                if ($ward !== $dep) {
+                    $errors[] = "Row $index: No permission to update ward '$ward'. You can only update ward '$dep'";
+                    continue;
+                }
+            }
             
             try {
-                $success = $updateStmt->execute([
+                $params = [
                     ':ward' => $ward,
                     ':day' => $day,
                     ':month' => $month,
@@ -56,10 +79,18 @@ if (isset($input['data']) && is_array($input['data'])) {
                     ':rn' => $rn,
                     ':na' => $na,
                     ':employee_code' => $employee_code,
-                ]);
+                ];
+
+                if ($r_id !== null && $r_id !== 9 && $r_id !== 6) {
+                    $params[':user_department'] = $dep;
+                }
+                
+                $success = $updateStmt->execute($params);
                 
                 if ($success && $updateStmt->rowCount() > 0) {
                     $affected++;
+                } else if ($success && $updateStmt->rowCount() === 0) {
+                    $errors[] = "Row $index: No matching record found or no permission to update";
                 }
                 
             } catch (PDOException $e) {
@@ -75,7 +106,11 @@ if (isset($input['data']) && is_array($input['data'])) {
             "details" => [
                 "processed" => $processed,
                 "affected" => $affected,
-                "errors" => $errors
+                "errors" => $errors,
+                "user_permissions" => [
+                    "role_id" => $r_id,
+                    "allowed_ward" => ($r_id !== null && $r_id !== 9 && $r_id !== 6) ? $dep : "all"
+                ]
             ]
         ];
         
@@ -93,15 +128,54 @@ if (isset($input['data']) && is_array($input['data'])) {
     }
 } else {
     try {
-        $query = "SELECT * FROM `TB_default` ORDER BY year DESC, month ASC, day ASC";
+        $query_user = "SELECT * FROM users WHERE employee_code = :employee_code";
+        $stmt1 = $dbh->prepare($query_user);
+        $stmt1->bindParam(":employee_code", $employee_code);
+        $stmt1->execute();
+
+        $dep = null;
+        $r_id = null;
+
+        while ($row = $stmt1->fetch(PDO::FETCH_ASSOC)) {
+            $dep = $row['department'];
+            $r_id = $row['role_id'];
+        }
+
+        $query = "SELECT * FROM `TB_default`";
+        
+        if ($r_id !== null && $r_id !== 9 && $r_id !== 6) {
+            $query .= " WHERE ward = :dep"; 
+        }
+        
+        $query .= " ORDER BY year DESC, month ASC, day ASC";
+        
         $stmt = $dbh->prepare($query);
+        
+        if ($r_id !== null && $r_id !== 9 && $r_id !== 6 && $dep !== null) {
+            $stmt->bindParam(":dep", $dep);
+        }
+        
         $stmt->execute();
 
         if ($stmt->rowCount() > 0) {
             $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            echo json_encode(["status" => "ok", "data" => $results]);
+            echo json_encode([
+                "status" => "ok", 
+                "data" => $results,
+                "user_info" => [
+                    "department" => $dep,
+                    "role_id" => $r_id
+                ]
+            ]);
         } else {
-            echo json_encode(["status" => "ok", "data" => []]);
+            echo json_encode([
+                "status" => "ok", 
+                "data" => [],
+                "user_info" => [
+                    "department" => $dep,
+                    "role_id" => $r_id
+                ]
+            ]);
         }
 
     } catch (Exception $e) {
