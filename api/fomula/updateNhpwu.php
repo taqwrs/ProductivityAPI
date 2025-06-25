@@ -36,7 +36,6 @@ try {
 
     $ward_id = $ward['ward_id'];
 
-    // ค้นหา nursing_hours ปัจจุบัน
     $stmt = $dbh->prepare("SELECT NH_id, NHPWU FROM nursing_hours WHERE ward_id = ? AND active = 1");
     $stmt->execute([$ward_id]);
     $existing = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -44,11 +43,8 @@ try {
     if ($existing) {
         $oldNHPWU = $existing['NHPWU'];
 
-        // อัปเดตข้อมูล
         $stmt = $dbh->prepare("UPDATE nursing_hours SET NHPWU = ?, employee_code = ?, date = ? WHERE NH_id = ?");
         $stmt->execute([$NHPWU, $employee_code, $date, $existing['NH_id']]);
-
-        // Insert log
         $stmt = $dbh->prepare("INSERT INTO nursing_hours_log (NH_id, ward_id, department, old_NHPWU, new_NHPWU, employee_code)
                                VALUES (?, ?, ?, ?, ?, ?)");
         $stmt->execute([
