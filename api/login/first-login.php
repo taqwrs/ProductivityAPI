@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die();
 }
 try {
-//    $conn = odbc_connect('AS400', 'Z65118', 'l6irb');
+   $conn = odbc_connect('AS400', 'Z65118', 'l6irb');
 
     $username = $input->username;
 //    $password = $input->password;
