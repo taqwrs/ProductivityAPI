@@ -40,8 +40,7 @@ if (isset($input['data']) && is_array($input['data'])) {
             WHERE `ward` = :ward AND `day` = :day AND `month` = :month AND `year` = :year
         ";
 
-        // แก้ไขเงื่อนไข: ถ้าไม่ใช่ role_id 9, 6 และไม่ใช่ department COM ให้จำกัดสิทธิ์
-        if ($r_id !== null && $r_id !== 9 && $r_id !== 6 && $dep !== 'COM') {
+        if ($r_id !== null && $r_id !== 9 && $r_id !== 6) {
             $updateQuery .= " AND `ward` = :user_department";
         }
 
@@ -82,8 +81,7 @@ if (isset($input['data']) && is_array($input['data'])) {
                 }
             }
 
-            // แก้ไขเงื่อนไขการตรวจสอบสิทธิ์: เพิ่ม COM department
-            if ($r_id !== null && $r_id !== 9 && $r_id !== 6 && $dep !== 'COM') {
+            if ($r_id !== null && $r_id !== 9 && $r_id !== 6) {
                 if ($ward !== $dep) {
                     $errors[] = "Row $index: No permission to update ward '$ward'. You can only update ward '$dep'";
                     continue;
@@ -101,8 +99,7 @@ if (isset($input['data']) && is_array($input['data'])) {
                     ':employee_code' => $employee_code,
                 ];
 
-                // แก้ไขเงื่อนไขพารามิเตอร์
-                if ($r_id !== null && $r_id !== 9 && $r_id !== 6 && $dep !== 'COM') {
+                if ($r_id !== null && $r_id !== 9 && $r_id !== 6) {
                     $params[':user_department'] = $dep;
                 }
                 
@@ -130,8 +127,7 @@ if (isset($input['data']) && is_array($input['data'])) {
                 "errors" => $errors,
                 "user_permissions" => [
                     "role_id" => $r_id,
-                    "department" => $dep,
-                    "allowed_ward" => ($r_id !== null && $r_id !== 9 && $r_id !== 6 && $dep !== 'COM') ? $dep : "all"
+                    "allowed_ward" => ($r_id !== null && $r_id !== 9 && $r_id !== 6) ? $dep : "all"
                 ]
             ]
         ];
@@ -165,8 +161,7 @@ if (isset($input['data']) && is_array($input['data'])) {
 
         $query = "SELECT * FROM `TB_default`";
         
-        // แก้ไขเงื่อนไขการดึงข้อมูล: เพิ่ม COM department
-        if ($r_id !== null && $r_id !== 9 && $r_id !== 6 && $dep !== 'COM') {
+        if ($r_id !== null && $r_id !== 9 && $r_id !== 6) {
             $query .= " WHERE ward = :dep"; 
         }
         
@@ -174,8 +169,7 @@ if (isset($input['data']) && is_array($input['data'])) {
         
         $stmt = $dbh->prepare($query);
         
-        // แก้ไขเงื่อนไขการ bind parameter
-        if ($r_id !== null && $r_id !== 9 && $r_id !== 6 && $dep !== 'COM' && $dep !== null) {
+        if ($r_id !== null && $r_id !== 9 && $r_id !== 6 && $dep !== null) {
             $stmt->bindParam(":dep", $dep);
         }
         
@@ -197,8 +191,7 @@ if (isset($input['data']) && is_array($input['data'])) {
                 "data" => $results,
                 "user_info" => [
                     "department" => $dep,
-                    "role_id" => $r_id,
-                    "access_level" => ($r_id == 9 || $r_id == 6 || $dep == 'COM') ? "all" : "department_only"
+                    "role_id" => $r_id
                 ]
             ]);
         } else {
@@ -207,8 +200,7 @@ if (isset($input['data']) && is_array($input['data'])) {
                 "data" => [],
                 "user_info" => [
                     "department" => $dep,
-                    "role_id" => $r_id,
-                    "access_level" => ($r_id == 9 || $r_id == 6 || $dep == 'COM') ? "all" : "department_only"
+                    "role_id" => $r_id
                 ]
             ]);
         }
