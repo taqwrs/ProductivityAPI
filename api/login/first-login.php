@@ -75,7 +75,7 @@ try {
         } else {
 //            $clientId = $input->client_id;
 
-            if (isset($input->client_id)&&$input->client_id === "302707168208027651@shirt") {//อาจจะเปลี่ยนเป็นอะไรที่ปลอดภัยกว่ากันยิงมาจากที่อื่นโดยไม่ผ่าน zitadel
+            if (isset($input->clientId)&&$input->clientId === "302707168208027651@shirt") {//อาจจะเปลี่ยนเป็นอะไรที่ปลอดภัยกว่ากันยิงมาจากที่อื่นโดยไม่ผ่าน zitadel
                 $lastLogin = date('Y-m-d H:i:s');
                 $sql = "select * from stfmasv5pf where SMSSTFNO = '" . $username . "' and smsoutyy = '0'";
                 $res = odbc_exec($conn, $sql);
