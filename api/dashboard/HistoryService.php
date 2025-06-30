@@ -50,8 +50,20 @@ try {
         $stmt1->bindParam(10, $totalActual);
         // $stmt1->bindParam(10, $result['Total_Actual']);
         $stmt1->bindParam(11, $productivity);
-        $stmt1->bindParam(12, $result['rn_actual_ADJ']);
-        $stmt1->bindParam(13, $result['na_actual_ADJ']);
+        // $stmt1->bindParam(12, $result['rn_actual_ADJ']);
+        // $stmt1->bindParam(13, $result['na_actual_ADJ']);
+        if ($result['rn_actual_ADJ'] !== null) {
+            $rn_actual_ADJ = (float)$result['rn_actual_ADJ'];
+        } else {
+            $rn_actual_ADJ = (float)$result['rn_actual'];
+        }
+        $stmt1->bindParam(12, $rn_actual_ADJ);
+        if ($result['na_actual_ADJ'] !== null) {
+            $na_actual_ADJ = (float)$result['na_actual_ADJ'];
+        } else {
+            $na_actual_ADJ = (float)$result['na_actual'];
+        }
+        $stmt1->bindParam(13, $na_actual_ADJ);
         $stmt1->execute();
 
     }
