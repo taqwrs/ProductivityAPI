@@ -40,18 +40,13 @@ try {
         $query .= " ORDER BY history.date DESC, ward.ward_id ASC";
 
         $stmt = $dbh->prepare($query);
-
         if (!empty($startDate) && !empty($endDate)) {
             $stmt->bindParam(":startDate", $startDate);
             $stmt->bindParam(":endDate", $endDate);
+        } else {
+            throw new Exception("startDate หรือ endDate ว่างเปล่า");
         }
-
         $stmt->execute();
-        if (!empty($startDate) && !empty($endDate)) {
-            $stmt->bindParam(":startDate", $startDate);
-            $stmt->bindParam(":endDate", $endDate);
-        }
-
         if ($stmt->rowCount() > 0) {
             $data = [];
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
