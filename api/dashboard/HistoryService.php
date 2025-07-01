@@ -26,8 +26,8 @@ try {
         $response = @file_get_contents("http://192.168.2.21/productivity/getWardNow.php?ward=" . urlencode($ward));
         $total = json_decode($response, true);
 
-        $rn_actual = $row['rn_actual_ADJ'] !== null ? (float)$row['rn_actual_ADJ'] : (float)$row['rn_actual'];
-        $na_actual = $row['na_actual_ADJ'] !== null ? (float)$row['na_actual_ADJ'] : (float)$row['na_actual'];
+        $rn_actual = $result['rn_actual_ADJ'] !== null ? (float)$result['rn_actual_ADJ'] : (float)$result['rn_actual'];
+        $na_actual = $result['na_actual_ADJ'] !== null ? (float)$result['na_actual_ADJ'] : (float)$result['na_actual'];
      
 
         $TotalHN_dy = $result['NHPWU'] * $total;
