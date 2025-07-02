@@ -110,6 +110,9 @@ try {
                         case 'OPR':
                             $mappedDepartment = 'OR';
                             break;
+                        case 'GYN':
+                            $mappedDepartment = 'OOD';
+                            break;
                         default:
                             $mappedDepartment = $div; // ถ้าไม่ตรงกับเคสใด ให้ใช้ค่า div เดิม
                             break;
