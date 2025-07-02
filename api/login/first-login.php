@@ -83,11 +83,43 @@ try {
                     $id = trim($row['SMSSTFNO']);
                     $name = trim($row['SMSNAME']) . ' ' . trim($row['SMSSURNAM']);
                     $div = trim($row['SMSDIVCOD']);
+
+                    switch ($div) {
+                        case 'W1B':
+                        case 'W1C':
+                            $mappedDepartment = 'W1BC';
+                            break;
+                        case 'ICU':
+                        case 'CCU':
+                            $mappedDepartment = 'ICU+CCU';
+                            break;
+                        case 'OPD':
+                        case 'MED':
+                            $mappedDepartment = 'OPD MED';
+                            break;
+                        case 'ER':
+                            $mappedDepartment = 'AER';
+                            break;
+                        case 'W2C':
+                        case 'W3B':
+                            $mappedDepartment = 'W2C+W3B';
+                            break;
+                        case 'SUR':
+                            $mappedDepartment = 'SOD';
+                            break;
+                        case 'OPR':
+                            $mappedDepartment = 'OR';
+                            break;
+                        default:
+                            $mappedDepartment = $div; // ถ้าไม่ตรงกับเคสใด ให้ใช้ค่า div เดิม
+                            break;
+                    }
                 }
                 $stmt = $dbh->prepare("INSERT INTO users (employee_code ,full_name,department,last_login) values (?,?,?,?)");
                 $stmt->bindParam(1, $id);
                 $stmt->bindParam(2, $name);
-                $stmt->bindParam(3, $div);
+                $stmt->bindParam(3, $mappedDepartment);
+                // $stmt->bindParam(3, $div);
                 $stmt->bindParam(4, $lastLogin);
 
 
@@ -95,7 +127,8 @@ try {
                     $users = array(
                         "employee_code" => $id,
                         "name" => $name,
-                        "div" => $div,
+                        // "div" => $div,
+                        "div" => $mappedDepartment,
                         "role_id" => 3,
                     );
                     $issued_at = time();
