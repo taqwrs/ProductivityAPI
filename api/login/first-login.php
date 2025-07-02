@@ -107,7 +107,7 @@ try {
                         case 'SUR':
                             $mappedDepartment = 'SOD';
                             break;
-                        case 'OPR':
+                        case 'OPR': 
                             $mappedDepartment = 'OR';
                             break;
                         case 'GYN':
